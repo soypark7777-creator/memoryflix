@@ -3,217 +3,382 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MemoryFlix · 가족 편지</title>
+<title>MemoryFlix · 가족의 편지</title>
 <link rel="stylesheet" href="../styles/design-tokens.css">
 <style>
-/* ─── NAV ─── */
 .nav {
-  position: sticky; top: 0; z-index: var(--z-nav);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
   padding: var(--space-5) var(--container-padding);
-  display: flex; justify-content: space-between; align-items: center;
-  background: rgba(10,7,5,0.92); backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(61,52,43,0.35);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(10, 7, 5, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(61, 52, 43, 0.35);
 }
 .nav-logo {
-  font-family: var(--font-display-en); font-size: 19px;
-  font-weight: var(--weight-medium); letter-spacing: 0.2em;
-  text-transform: uppercase; color: var(--text-primary); text-decoration: none;
-  display: flex; align-items: center; gap: var(--space-3);
+  font-family: var(--font-display-en);
+  font-size: 19px;
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 .nav-logo .dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--accent-wine); box-shadow: 0 0 8px var(--accent-wine-glow);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-wine);
+  box-shadow: 0 0 8px var(--accent-wine-glow);
 }
-.nav-home {
-  font-family: var(--font-display-kr); font-size: var(--text-small);
-  color: var(--text-secondary); text-decoration: none;
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.nav-link {
+  font-family: var(--font-display-kr);
+  font-size: var(--text-small);
+  color: var(--text-secondary);
+  text-decoration: none;
   transition: color var(--duration-fast);
 }
-.nav-home:hover { color: var(--accent-gold); }
-
-/* ─── PAGE ─── */
+.nav-link:hover { color: var(--accent-gold); }
 .page {
-  max-width: 720px; margin: 0 auto;
+  max-width: 820px;
+  margin: 0 auto;
   padding: var(--space-12) var(--container-padding) var(--space-20);
 }
-
-/* ─── HEADER ─── */
 .page-header {
   margin-bottom: var(--space-10);
-  opacity: 0; animation: fadeUp .8s var(--ease-cinema) .1s forwards;
+  opacity: 0;
+  animation: fadeUp .8s var(--ease-cinema) .1s forwards;
 }
 .page-eyebrow {
-  font-family: var(--font-display-en); font-style: italic; font-size: 11px;
-  letter-spacing: var(--tracking-widest); color: var(--accent-gold);
-  text-transform: uppercase; margin-bottom: var(--space-3);
+  font-family: var(--font-display-en);
+  font-style: italic;
+  font-size: 11px;
+  letter-spacing: var(--tracking-widest);
+  color: var(--accent-gold);
+  text-transform: uppercase;
+  margin-bottom: var(--space-3);
 }
 .page-title {
-  font-family: var(--font-display-kr); font-weight: var(--weight-thin);
-  font-size: clamp(26px, 4vw, 40px); color: var(--text-primary);
-  letter-spacing: -0.01em; margin-bottom: var(--space-3);
+  font-family: var(--font-display-kr);
+  font-weight: var(--weight-thin);
+  font-size: clamp(28px, 4vw, 44px);
+  color: var(--text-primary);
+  letter-spacing: 0;
+  margin-bottom: var(--space-3);
 }
 .page-subtitle {
-  font-family: var(--font-batang); font-size: var(--text-body);
-  color: var(--text-muted); line-height: var(--leading-relaxed);
+  font-family: var(--font-batang);
+  font-size: var(--text-body);
+  color: var(--text-muted);
+  line-height: var(--leading-relaxed);
 }
-
-/* ─── FILTER BAR ─── */
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.feedback-count {
+  font-family: var(--font-display-kr);
+  font-size: 13px;
+  color: var(--text-whisper);
+}
 .filter-bar {
-  display: flex; gap: var(--space-3); flex-wrap: wrap;
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
   margin-bottom: var(--space-8);
-  opacity: 0; animation: fadeUp .7s var(--ease-cinema) .2s forwards;
+  opacity: 0;
+  animation: fadeUp .7s var(--ease-cinema) .2s forwards;
 }
 .filter-chip {
-  padding: var(--space-2) var(--space-5);
-  border-radius: 20px; border: 1px solid rgba(61,52,43,0.6);
-  background: transparent; color: var(--text-muted);
-  font-family: var(--font-display-kr); font-size: 13px; cursor: pointer;
+  min-height: 34px;
+  padding: 0 var(--space-5);
+  border-radius: 999px;
+  border: 1px solid rgba(61, 52, 43, 0.6);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-display-kr);
+  font-size: 13px;
+  cursor: pointer;
   transition: all var(--duration-fast);
 }
-.filter-chip:hover, .filter-chip.active {
-  border-color: var(--accent-gold); color: var(--accent-gold);
-  background: rgba(212,165,116,0.06);
+.filter-chip:hover,
+.filter-chip.active {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+  background: rgba(212, 165, 116, 0.06);
 }
-
-/* ─── TIMELINE ─── */
 .timeline {
   position: relative;
-  opacity: 0; animation: fadeUp .8s var(--ease-cinema) .3s forwards;
+  opacity: 0;
+  animation: fadeUp .8s var(--ease-cinema) .3s forwards;
 }
 .timeline::before {
   content: '';
-  position: absolute; left: 19px; top: 0; bottom: 0;
+  position: absolute;
+  left: 19px;
+  top: 0;
+  bottom: 0;
   width: 1px;
-  background: linear-gradient(to bottom,
-    transparent 0%,
-    rgba(61,52,43,0.5) 8%,
-    rgba(61,52,43,0.5) 92%,
-    transparent 100%
-  );
+  background: linear-gradient(to bottom, transparent 0%, rgba(61,52,43,0.5) 8%, rgba(61,52,43,0.5) 92%, transparent 100%);
 }
-
-/* ─── FEEDBACK CARD ─── */
 .feedback-item {
-  display: flex; gap: var(--space-5);
+  display: flex;
+  gap: var(--space-5);
   padding: 0 0 var(--space-7);
   position: relative;
 }
-
-/* 타임라인 점 */
 .timeline-dot {
-  position: relative; flex-shrink: 0;
-  width: 38px; height: 38px;
-  display: flex; align-items: center; justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .timeline-dot-inner {
-  width: 8px; height: 8px; border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   background: var(--accent-wine);
-  box-shadow: 0 0 0 3px rgba(185,28,60,0.15);
-  position: relative; z-index: 1;
+  box-shadow: 0 0 0 3px rgba(185, 28, 60, 0.15);
+  position: relative;
+  z-index: 1;
 }
-
-/* 편지지 카드 */
 .letter-card {
-  flex: 1; min-width: 0;
+  flex: 1;
+  min-width: 0;
   background: var(--bg-elevated);
-  border: 1px solid rgba(61,52,43,0.4);
+  border: 1px solid rgba(61, 52, 43, 0.4);
   border-radius: var(--radius-md);
   overflow: hidden;
-  transition: border-color var(--duration-base);
+  transition: border-color var(--duration-base), transform var(--duration-base);
 }
-.letter-card:hover { border-color: rgba(212,165,116,0.2); }
-
-/* 카드 헤더 — 영화 썸네일 + 정보 */
+.letter-card:hover {
+  border-color: rgba(212, 165, 116, 0.26);
+  transform: translateY(-1px);
+}
 .letter-card-header {
-  display: flex; gap: var(--space-4); align-items: center;
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
   padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid rgba(61,52,43,0.35);
-  background: rgba(255,255,255,0.015);
-  text-decoration: none; cursor: pointer;
+  border-bottom: 1px solid rgba(61, 52, 43, 0.35);
+  background: rgba(255, 255, 255, 0.015);
+  text-decoration: none;
+  cursor: pointer;
   transition: background var(--duration-fast);
 }
-.letter-card-header:hover { background: rgba(255,255,255,0.03); }
-
+.letter-card-header:hover { background: rgba(255, 255, 255, 0.03); }
 .movie-thumb {
-  width: 52px; height: 34px; border-radius: 3px;
-  object-fit: cover; flex-shrink: 0;
-  background: var(--bg-mist); display: flex; align-items: center;
-  justify-content: center; font-size: 18px; color: rgba(212,165,116,0.3);
+  width: 56px;
+  height: 38px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--bg-mist);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: rgba(212, 165, 116, 0.42);
 }
 .movie-info { flex: 1; min-width: 0; }
 .movie-name {
-  font-family: var(--font-display-kr); font-size: 13px;
-  color: var(--text-secondary); white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;
+  font-family: var(--font-display-kr);
+  font-size: 14px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
 }
 .movie-date {
-  font-family: var(--font-mono); font-size: 10px; color: var(--text-whisper);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-whisper);
 }
 .movie-link-icon {
-  color: var(--text-whisper); flex-shrink: 0;
+  color: var(--text-whisper);
+  flex-shrink: 0;
 }
-
-/* 편지지 본문 — 원고지 라인 */
 .letter-body {
   padding: var(--space-5) var(--space-6);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0px,
-    transparent 31px,
-    rgba(212,165,116,0.05) 31px,
-    rgba(212,165,116,0.05) 32px
-  );
+  background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, rgba(212,165,116,0.05) 31px, rgba(212,165,116,0.05) 32px);
 }
 .letter-author {
-  font-family: var(--font-batang); font-size: 12px;
-  color: var(--text-whisper); margin-bottom: var(--space-3);
+  font-family: var(--font-batang);
+  font-size: 12px;
+  color: var(--text-whisper);
+  margin-bottom: var(--space-3);
   letter-spacing: 0.04em;
 }
 .letter-content {
-  font-family: var(--font-batang); font-size: var(--text-body);
-  color: var(--text-primary); line-height: var(--leading-relaxed);
-  word-break: keep-all; white-space: pre-line;
+  font-family: var(--font-batang);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  line-height: var(--leading-relaxed);
+  word-break: keep-all;
+  white-space: pre-line;
 }
-
-/* 카드 푸터 */
+.letter-audio {
+  margin-top: var(--space-4);
+}
+.letter-audio audio {
+  width: 100%;
+  height: 32px;
+}
 .letter-footer {
-  display: flex; justify-content: flex-end;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-5);
-  border-top: 1px solid rgba(61,52,43,0.2);
+  border-top: 1px solid rgba(61, 52, 43, 0.2);
 }
 .letter-time {
-  font-family: var(--font-mono); font-size: 10px; color: var(--text-whisper);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-whisper);
 }
-
-/* ─── 날짜 구분선 ─── */
+.delete-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-whisper);
+  font-family: var(--font-display-kr);
+  font-size: 12px;
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+}
+.delete-btn:hover {
+  color: #F2A0A0;
+  background: rgba(192, 69, 69, 0.1);
+}
 .date-divider {
-  display: flex; align-items: center; gap: var(--space-4);
-  margin-bottom: var(--space-5); padding-left: 50px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+  padding-left: 50px;
 }
 .date-divider-text {
-  font-family: var(--font-display-en); font-style: italic;
-  font-size: 11px; letter-spacing: .12em; color: var(--text-whisper);
-  white-space: nowrap; text-transform: uppercase;
+  font-family: var(--font-display-en);
+  font-style: italic;
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: var(--text-whisper);
+  white-space: nowrap;
+  text-transform: uppercase;
 }
 .date-divider-line {
-  flex: 1; height: 1px; background: rgba(61,52,43,0.3);
+  flex: 1;
+  height: 1px;
+  background: rgba(61, 52, 43, 0.3);
 }
-
-/* ─── SKELETON ─── */
+.empty-state,
+.error-state {
+  display: none;
+  text-align: center;
+  padding: var(--space-16) var(--space-8);
+}
+.empty-state.visible,
+.error-state.visible { display: block; }
+.empty-icon {
+  font-size: 40px;
+  color: rgba(212, 165, 116, 0.35);
+  margin-bottom: var(--space-4);
+}
+.empty-title {
+  font-family: var(--font-display-kr);
+  font-weight: var(--weight-light);
+  font-size: 20px;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-3);
+}
+.empty-sub {
+  font-family: var(--font-batang);
+  font-size: var(--text-small);
+  color: var(--text-muted);
+  line-height: var(--leading-relaxed);
+}
+.btn-watch,
+.btn-load-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 var(--space-7);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display-kr);
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--duration-fast);
+}
+.btn-watch {
+  margin-top: var(--space-6);
+  background: var(--accent-wine);
+  color: var(--text-primary);
+}
+.btn-watch:hover { background: var(--accent-wine-glow); }
+.load-more-wrap {
+  text-align: center;
+  padding: var(--space-8) 0;
+}
+.btn-load-more {
+  border: 1px solid rgba(61, 52, 43, 0.5);
+  background: transparent;
+  color: var(--text-muted);
+}
+.btn-load-more:hover {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+.btn-load-more:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 .skeleton-item {
-  display: flex; gap: var(--space-5); padding: 0 0 var(--space-7);
+  display: flex;
+  gap: var(--space-5);
+  padding: 0 0 var(--space-7);
 }
 .skel-dot {
-  width: 38px; height: 38px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .skel-dot::after {
-  content: ''; width: 8px; height: 8px; border-radius: 50%;
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   background: var(--bg-mist);
 }
 .skel-card {
-  flex: 1; border-radius: var(--radius-md);
-  background: var(--bg-elevated); overflow: hidden;
+  flex: 1;
+  height: 148px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  overflow: hidden;
 }
 .skel-line {
   background: var(--bg-mist);
@@ -222,63 +387,23 @@
 }
 @keyframes shimmer {
   0%, 100% { opacity: 0.4; }
-  50%       { opacity: 0.8; }
+  50% { opacity: 0.8; }
 }
-
-/* ─── 빈 상태 ─── */
-.empty-state {
-  display: none; text-align: center;
-  padding: var(--space-16) var(--space-8);
-}
-.empty-state.visible { display: block; }
-.empty-icon { font-size: 40px; color: rgba(212,165,116,0.2); margin-bottom: var(--space-4); }
-.empty-title {
-  font-family: var(--font-display-kr); font-weight: var(--weight-light);
-  font-size: 20px; color: var(--text-secondary); margin-bottom: var(--space-3);
-}
-.empty-sub {
-  font-family: var(--font-batang); font-size: var(--text-small);
-  color: var(--text-muted); line-height: var(--leading-relaxed);
-}
-.btn-watch {
-  display: inline-block; margin-top: var(--space-6);
-  padding: var(--space-3) var(--space-7); background: var(--accent-wine);
-  border-radius: var(--radius-sm); color: var(--text-primary);
-  font-family: var(--font-display-kr); font-size: 14px; text-decoration: none;
-  transition: background var(--duration-fast);
-}
-.btn-watch:hover { background: var(--accent-wine-glow); }
-
-/* ─── 더 보기 ─── */
-.load-more-wrap {
-  text-align: center; padding: var(--space-8) 0;
-}
-.btn-load-more {
-  padding: var(--space-3) var(--space-8);
-  border: 1px solid rgba(61,52,43,0.5); border-radius: var(--radius-sm);
-  background: transparent; color: var(--text-muted);
-  font-family: var(--font-display-kr); font-size: 14px; cursor: pointer;
-  transition: all var(--duration-fast);
-}
-.btn-load-more:hover { border-color: var(--accent-gold); color: var(--accent-gold); }
-.btn-load-more:disabled { opacity: 0.3; cursor: default; }
-
-/* ─── ANIMATIONS ─── */
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: translateY(0); }
 }
-
-/* ─── RESPONSIVE ─── */
-@media (max-width: 600px) {
+@media (max-width: 640px) {
+  .nav { padding: var(--space-4); }
+  .nav-links { gap: var(--space-3); }
   .page { padding: var(--space-8) var(--space-4) var(--space-14); }
+  .status-row { align-items: flex-start; flex-direction: column; }
   .timeline::before { left: 15px; }
   .timeline-dot { width: 30px; }
   .letter-body { padding: var(--space-4); }
   .date-divider { padding-left: 38px; }
+  .letter-card-header { padding: var(--space-4); }
 }
-
-/* ─── REDUCED MOTION ─── */
 @media (prefers-reduced-motion: reduce) {
   .skel-line { animation: none; }
   * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
@@ -287,257 +412,268 @@
 </head>
 <body>
 
-<!-- NAV -->
 <nav class="nav">
   <a href="home.html" class="nav-logo">
     <span class="dot"></span>
     MemoryFlix
   </a>
-  <a href="home.html" class="nav-home">홈으로</a>
+  <div class="nav-links">
+    <a href="upload.html" class="nav-link">업로드</a>
+    <a href="home.html" class="nav-link">홈으로</a>
+  </div>
 </nav>
 
 <main class="page">
-
-  <!-- 헤더 -->
-  <div class="page-header">
+  <header class="page-header">
     <p class="page-eyebrow">Family Letters</p>
-    <h1 class="page-title">가족 편지 모아보기</h1>
-    <p class="page-subtitle">우리 가족이 영화를 보고 남긴 마음들을 모았어요.</p>
+    <h1 class="page-title">가족의 편지 모아보기</h1>
+    <p class="page-subtitle">가족이 영화 위에 남긴 글과 목소리를 시간순으로 다시 꺼내 봅니다.</p>
+  </header>
+
+  <div class="status-row">
+    <div class="feedback-count" id="feedbackCount">불러오는 중</div>
+    <a href="home.html" class="nav-link">영화 보러 가기</a>
   </div>
 
-  <!-- 필터 -->
-  <div class="filter-bar" id="filterBar">
-    <button class="filter-chip active" data-filter="all">전체</button>
-    <!-- 멤버별 필터는 데이터 로드 후 동적 추가 -->
+  <div class="filter-bar" id="filterBar" aria-label="가족 구성원 필터">
+    <button class="filter-chip active" type="button" data-filter="all">전체</button>
   </div>
 
-  <!-- 타임라인 -->
-  <div class="timeline" id="timeline"></div>
+  <section class="timeline" id="timeline" aria-live="polite"></section>
 
-  <!-- 빈 상태 -->
-  <div class="empty-state" id="emptyState">
+  <section class="empty-state" id="emptyState">
     <div class="empty-icon">✉</div>
     <h2 class="empty-title">아직 편지가 없어요</h2>
     <p class="empty-sub">
-      가족이 영화를 보고 남긴 편지가 여기 모여요.<br>
-      영화를 보고 마음을 전해보세요.
+      영화를 보고 남긴 가족의 글과 음성이 이곳에 모입니다.<br>
+      먼저 영화 상세 페이지에서 마음을 남겨 보세요.
     </p>
     <a href="home.html" class="btn-watch">영화 보러 가기</a>
-  </div>
+  </section>
 
-  <!-- 더 보기 -->
+  <section class="error-state" id="errorState">
+    <div class="empty-icon">!</div>
+    <h2 class="empty-title">피드백을 불러오지 못했어요</h2>
+    <p class="empty-sub" id="errorMessage">서버 연결 상태를 확인한 뒤 다시 시도해 주세요.</p>
+  </section>
+
   <div class="load-more-wrap" id="loadMoreWrap" style="display:none;">
-    <button class="btn-load-more" id="btnLoadMore">더 보기</button>
+    <button class="btn-load-more" type="button" id="btnLoadMore">더 보기</button>
   </div>
-
 </main>
 
 <script type="module">
-import { feedbacks as feedbacksApi, members as membersApi } from '../scripts/api.js';
+import { API_BASE_URL, feedbacks as feedbacksApi, members as membersApi } from '../scripts/api.js';
 import { requireAuth, getCurrentMember, applyLargeTextMode } from '../scripts/auth.js';
 
-// ─────────────────────────────────────────────
-// 가드
-// ─────────────────────────────────────────────
-await requireAuth();
+await requireAuth({ fetchUser: true });
 applyLargeTextMode();
 
+const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
 const currentMember = getCurrentMember();
-
-// ─────────────────────────────────────────────
-// 상태
-// ─────────────────────────────────────────────
-let allItems  = [];
-let page      = 1;
 const pageSize = 20;
-let hasMore   = false;
+
+let allItems = [];
+let page = 1;
+let hasMore = false;
 let activeFilter = 'all';
-let memberMap = {};
+let isLoading = false;
 
-// ─────────────────────────────────────────────
-// 로드
-// ─────────────────────────────────────────────
+const filterBar = document.getElementById('filterBar');
+const timeline = document.getElementById('timeline');
+const emptyState = document.getElementById('emptyState');
+const errorState = document.getElementById('errorState');
+const errorMessage = document.getElementById('errorMessage');
+const loadMoreWrap = document.getElementById('loadMoreWrap');
+const btnLoadMore = document.getElementById('btnLoadMore');
+const feedbackCount = document.getElementById('feedbackCount');
+
+filterBar.addEventListener('click', (event) => {
+  const chip = event.target.closest('.filter-chip');
+  if (!chip) return;
+  filterBar.querySelectorAll('.filter-chip').forEach((item) => item.classList.remove('active'));
+  chip.classList.add('active');
+  activeFilter = chip.dataset.filter;
+  renderTimeline();
+});
+
+btnLoadMore.addEventListener('click', () => loadFeedbacks(false));
+
 async function loadFeedbacks(resetPage = false) {
-  if (resetPage) { page = 1; allItems = []; }
+  if (isLoading) return;
+  isLoading = true;
 
-  showSkeleton(resetPage);
+  if (resetPage) {
+    page = 1;
+    allItems = [];
+    showSkeleton();
+    await loadMembers();
+  }
+
+  btnLoadMore.disabled = true;
+  hideStates();
 
   try {
-    const [feedRes, membersRes] = await Promise.all([
-      feedbacksApi.family({ page, size: pageSize }),
-      resetPage ? membersApi.list() : Promise.resolve(null),
-    ]);
-
-    if (membersRes) {
-      const mList = membersRes.data?.items ?? membersRes.data ?? [];
-      mList.forEach(m => { memberMap[m.id] = m; });
-      buildMemberFilters(mList);
+    const response = await feedbacksApi.family({ page, size: pageSize });
+    if (!response.success) {
+      throw new Error(response.error?.message || '피드백 목록을 불러오지 못했습니다.');
     }
 
-    const data = feedRes.data;
+    const data = response.data ?? {};
     const items = data.items ?? [];
-    hasMore = data.has_next ?? (items.length === pageSize);
-
     allItems = resetPage ? items : [...allItems, ...items];
-    page++;
+    hasMore = data.has_next ?? items.length === pageSize;
+    page += 1;
 
     renderTimeline();
-    document.getElementById('loadMoreWrap').style.display =
-      hasMore ? 'block' : 'none';
-
-  } catch (err) {
-    console.error(err);
-    if (allItems.length === 0) showEmpty();
+  } catch (error) {
+    console.error(error);
+    if (allItems.length === 0) {
+      timeline.innerHTML = '';
+      errorMessage.textContent = error.message || '서버 연결 상태를 확인한 뒤 다시 시도해 주세요.';
+      errorState.classList.add('visible');
+    }
   } finally {
-    clearSkeleton();
+    isLoading = false;
+    btnLoadMore.disabled = false;
+    loadMoreWrap.style.display = hasMore ? 'block' : 'none';
   }
 }
 
-// ─────────────────────────────────────────────
-// 멤버 필터 생성
-// ─────────────────────────────────────────────
-function buildMemberFilters(members) {
-  const bar = document.getElementById('filterBar');
-  // 기존 칩만 남기고 멤버 칩 추가
-  members.forEach(m => {
-    const btn = document.createElement('button');
-    btn.className = 'filter-chip';
-    btn.dataset.filter = String(m.id);
-    btn.textContent = `${m.display_name} (${m.role ?? ''})`;
-    bar.appendChild(btn);
-  });
+async function loadMembers() {
+  try {
+    const response = await membersApi.list();
+    if (!response.success) return;
+    const members = response.data?.items ?? [];
+    buildMemberFilters(members);
+  } catch (error) {
+    console.warn('구성원 필터를 불러오지 못했습니다.', error);
+  }
+}
 
-  bar.addEventListener('click', (e) => {
-    const chip = e.target.closest('.filter-chip');
-    if (!chip) return;
-    bar.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
-    chip.classList.add('active');
-    activeFilter = chip.dataset.filter;
-    renderTimeline();
+function buildMemberFilters(members) {
+  filterBar.querySelectorAll('.filter-chip[data-filter]:not([data-filter="all"])').forEach((chip) => chip.remove());
+
+  members.forEach((member) => {
+    const button = document.createElement('button');
+    button.className = 'filter-chip';
+    button.type = 'button';
+    button.dataset.filter = String(member.id);
+    button.textContent = member.role
+      ? `${member.display_name} (${member.role})`
+      : member.display_name;
+    filterBar.appendChild(button);
   });
 }
 
-// ─────────────────────────────────────────────
-// 렌더
-// ─────────────────────────────────────────────
 function renderTimeline() {
-  const container = document.getElementById('timeline');
-  const emptyEl   = document.getElementById('emptyState');
+  hideStates();
 
   const filtered = activeFilter === 'all'
     ? allItems
-    : allItems.filter(f => String(f.member?.id) === activeFilter);
+    : allItems.filter((item) => String(item.member?.id) === activeFilter);
+
+  feedbackCount.textContent = activeFilter === 'all'
+    ? `총 ${allItems.length.toLocaleString()}개의 편지`
+    : `${filtered.length.toLocaleString()}개의 편지`;
 
   if (filtered.length === 0) {
-    container.innerHTML = '';
-    emptyEl.classList.add('visible');
+    timeline.innerHTML = '';
+    emptyState.classList.add('visible');
     return;
   }
-  emptyEl.classList.remove('visible');
 
-  // 날짜별 그룹
   const groups = groupByDate(filtered);
-  let html = '';
+  timeline.innerHTML = Object.entries(groups).map(([dateLabel, items]) => `
+    <div class="date-divider">
+      <span class="date-divider-text">${dateLabel}</span>
+      <div class="date-divider-line"></div>
+    </div>
+    ${items.map((feedback, index) => renderFeedbackCard(feedback, index)).join('')}
+  `).join('');
 
-  for (const [dateLabel, items] of Object.entries(groups)) {
-    html += `
-      <div class="date-divider">
-        <span class="date-divider-text">${dateLabel}</span>
-        <div class="date-divider-line"></div>
-      </div>
-    `;
-    items.forEach((fb, idx) => {
-      html += renderFeedbackCard(fb, idx);
-    });
-  }
-
-  container.innerHTML = html;
+  timeline.querySelectorAll('.delete-btn').forEach((button) => {
+    button.addEventListener('click', () => deleteFeedback(Number(button.dataset.id)));
+  });
 }
 
-function renderFeedbackCard(fb, colorIdx) {
-  const member   = fb.member ?? {};
-  const movie    = fb.movie  ?? {};
-  const roleStr  = member.role ? ` (${member.role})` : '';
-  const timeStr  = formatRelativeTime(fb.created_at);
-  const movieYear = movie.event_date
-    ? new Date(movie.event_date).getFullYear() + '년'
-    : '';
-  const thumbTag = movie.poster_url
-    ? `<img class="movie-thumb" src="${movie.poster_url}" alt="${movie.title ?? ''}"
-         loading="lazy" onerror="this.textContent='◈';this.style.fontSize='18px';">`
-    : `<div class="movie-thumb">◈</div>`;
-
-  const isMe = currentMember && String(member.id) === String(currentMember.id);
-  const dotColors = [
-    'var(--accent-wine)', '#6B6B9A', '#4A7B5F', '#8A6A3A',
-    '#6A4A7A', '#4A6A8A'
-  ];
-  const dotColor = dotColors[colorIdx % dotColors.length];
+function renderFeedbackCard(feedback, colorIndex) {
+  const member = feedback.member ?? {};
+  const movie = feedback.movie ?? {};
+  const movieHref = movie.id ? `movie-detail.html?id=${encodeURIComponent(movie.id)}` : 'home.html';
+  const posterUrl = toAssetUrl(movie.poster_url);
+  const audioUrl = toAssetUrl(feedback.audio_url);
+  const canDelete = currentMember && (
+    String(member.id) === String(currentMember.id) || currentMember.is_admin
+  );
+  const dotColor = ['var(--accent-wine)', '#6B6B9A', '#4A7B5F', '#8A6A3A', '#6A4A7A', '#4A6A8A'][colorIndex % 6];
 
   return `
-    <div class="feedback-item" data-id="${fb.id}">
-      <div class="timeline-dot">
+    <article class="feedback-item" data-id="${feedback.id}">
+      <div class="timeline-dot" aria-hidden="true">
         <div class="timeline-dot-inner" style="background:${dotColor};box-shadow:0 0 0 3px ${dotColor}22;"></div>
       </div>
       <div class="letter-card">
-        <a class="letter-card-header"
-           href="movie-detail.html?id=${movie.id ?? ''}"
-           aria-label="${movie.title ?? '영화 보러가기'}">
-          ${thumbTag}
+        <a class="letter-card-header" href="${movieHref}">
+          ${posterUrl
+            ? `<img class="movie-thumb" src="${escapeAttr(posterUrl)}" alt="${escapeAttr(movie.title ?? '영화 포스터')}" loading="lazy">`
+            : `<div class="movie-thumb" aria-hidden="true">♪</div>`}
           <div class="movie-info">
-            <div class="movie-name">${movie.title ?? '영화 제목 없음'}</div>
-            <div class="movie-date">${movieYear}</div>
+            <div class="movie-name">${escapeHtml(movie.title ?? '제목 없는 영화')}</div>
+            <div class="movie-date">${formatMovieMeta(movie)}</div>
           </div>
-          <svg class="movie-link-icon" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="1.5" width="14" height="14">
+          <svg class="movie-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14" aria-hidden="true">
             <path d="M9 18l6-6-6-6"/>
           </svg>
         </a>
         <div class="letter-body">
-          <div class="letter-author">From. ${member.display_name ?? '가족'}${roleStr}</div>
-          ${fb.content ? `<p class="letter-content">${escapeHtml(fb.content)}</p>` : ''}
-          ${fb.audio_url ? `
-            <div style="margin-top:var(--space-3);">
-              <audio controls src="${fb.audio_url}" preload="none"
-                style="height:28px;width:100%;border-radius:4px;"></audio>
-            </div>` : ''}
+          <div class="letter-author">From. ${escapeHtml(member.display_name ?? '가족')}${member.role ? ` (${escapeHtml(member.role)})` : ''}</div>
+          ${feedback.content ? `<p class="letter-content">${escapeHtml(feedback.content)}</p>` : ''}
+          ${audioUrl ? `<div class="letter-audio"><audio controls src="${escapeAttr(audioUrl)}" preload="none"></audio></div>` : ''}
         </div>
-        <div class="letter-footer">
-          <span class="letter-time">${timeStr}${isMe ? ' · 나' : ''}</span>
-        </div>
+        <footer class="letter-footer">
+          <span class="letter-time">${formatRelativeTime(feedback.created_at)}</span>
+          ${canDelete ? `<button class="delete-btn" type="button" data-id="${feedback.id}">삭제</button>` : ''}
+        </footer>
       </div>
-    </div>
+    </article>
   `;
 }
 
-// ─────────────────────────────────────────────
-// 날짜 그룹
-// ─────────────────────────────────────────────
-function groupByDate(items) {
-  const groups = {};
-  for (const item of items) {
-    const d = new Date(item.created_at);
-    const key = `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(item);
+async function deleteFeedback(feedbackId) {
+  if (!feedbackId) return;
+  const ok = window.confirm('이 편지를 삭제할까요?');
+  if (!ok) return;
+
+  const response = await feedbacksApi.remove(feedbackId);
+  if (!response.success) {
+    window.alert(response.error?.message || '삭제하지 못했습니다.');
+    return;
   }
-  return groups;
+
+  allItems = allItems.filter((item) => item.id !== feedbackId);
+  renderTimeline();
 }
 
-// ─────────────────────────────────────────────
-// 스켈레톤
-// ─────────────────────────────────────────────
-function showSkeleton(reset) {
-  if (!reset) return;
-  const container = document.getElementById('timeline');
-  container.innerHTML = Array.from({ length: 4 }, () => `
+function groupByDate(items) {
+  return items.reduce((groups, item) => {
+    const key = formatDateLabel(item.created_at);
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(item);
+    return groups;
+  }, {});
+}
+
+function showSkeleton() {
+  hideStates();
+  timeline.innerHTML = Array.from({ length: 4 }, () => `
     <div class="skeleton-item">
       <div class="skel-dot"></div>
-      <div class="skel-card" style="height:140px;">
-        <div style="padding:12px 14px; border-bottom:1px solid rgba(61,52,43,0.3);">
+      <div class="skel-card">
+        <div style="padding:12px 14px;border-bottom:1px solid rgba(61,52,43,0.3);">
           <div class="skel-line" style="height:12px;width:60%;"></div>
         </div>
-        <div style="padding:16px 18px; display:flex; flex-direction:column; gap:8px;">
+        <div style="padding:16px 18px;display:flex;flex-direction:column;gap:8px;">
           <div class="skel-line" style="height:11px;width:90%;"></div>
           <div class="skel-line" style="height:11px;width:75%;"></div>
         </div>
@@ -546,47 +682,67 @@ function showSkeleton(reset) {
   `).join('');
 }
 
-function clearSkeleton() {
-  // renderTimeline() 이 이미 교체하므로 별도 처리 불필요
+function hideStates() {
+  emptyState.classList.remove('visible');
+  errorState.classList.remove('visible');
 }
 
-function showEmpty() {
-  document.getElementById('timeline').innerHTML = '';
-  document.getElementById('emptyState').classList.add('visible');
+function toAssetUrl(url) {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url)) return url;
+  if (url.startsWith('/')) return `${API_ORIGIN}${url}`;
+  return url;
 }
 
-// ─────────────────────────────────────────────
-// 더 보기
-// ─────────────────────────────────────────────
-document.getElementById('btnLoadMore').addEventListener('click', () => {
-  loadFeedbacks(false);
-});
+function formatMovieMeta(movie) {
+  const parts = [];
+  if (movie.event_date) parts.push(String(new Date(movie.event_date).getFullYear()));
+  if (movie.category) parts.push(movie.category);
+  return parts.join(' · ') || 'MemoryFlix';
+}
 
-// ─────────────────────────────────────────────
-// 유틸
-// ─────────────────────────────────────────────
-function escapeHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function formatDateLabel(iso) {
+  if (!iso) return '날짜 없음';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '날짜 없음';
+  return new Intl.DateTimeFormat('ko-KR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'short',
+  }).format(date);
 }
 
 function formatRelativeTime(iso) {
   if (!iso) return '';
-  const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.floor(diff / 60_000);
-  if (m < 1)   return '방금 전';
-  if (m < 60)  return `${m}분 전`;
-  const h = Math.floor(m / 60);
-  if (h < 24)  return `${h}시간 전`;
-  const d = Math.floor(h / 24);
-  if (d < 30)  return `${d}일 전`;
-  const mo = Math.floor(d / 30);
-  if (mo < 12) return `${mo}달 전`;
-  return `${Math.floor(mo / 12)}년 전`;
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return '';
+  const diff = Date.now() - time;
+  const minutes = Math.floor(diff / 60_000);
+  if (minutes < 1) return '방금 전';
+  if (minutes < 60) return `${minutes}분 전`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}시간 전`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}일 전`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}개월 전`;
+  return `${Math.floor(months / 12)}년 전`;
 }
 
-// ─────────────────────────────────────────────
-// 시작
-// ─────────────────────────────────────────────
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+function escapeAttr(value) {
+  return escapeHtml(value).replaceAll('`', '&#096;');
+}
+
 loadFeedbacks(true);
 </script>
 
