@@ -1,0 +1,458 @@
+/* ========================================
+   MemoryFlix Design Tokens v1.0
+   "Warm Cinematic Memory"
+
+   📌 모든 페이지가 이 파일을 import 한다:
+   <link rel="stylesheet" href="/styles/design-tokens.css">
+
+   📌 절대 룰:
+   - 직접 색상값/폰트 사용 금지 → 항상 CSS 변수
+   - 새 토큰 추가 시 CLAUDE.md #4 업데이트 필수
+   ======================================== */
+
+/* ============ 1. FONTS LOADING ============ */
+/* 한글 시네마틱 무기 + 영문 시네마 세리프 */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@200;300;400;500;700;900&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+
+
+/* ============ 2. ROOT TOKENS ============ */
+:root {
+  /* ----- 2-1. Colors ----- */
+
+  /* 배경 — 따뜻한 검정 (Netflix와의 결정적 차이) */
+  --bg-deep: #0A0705;          /* 메인 배경 */
+  --bg-elevated: #14100C;       /* 카드, 모달 */
+  --bg-mist: #1F1813;           /* 호버 상태 */
+  --bg-overlay: rgba(10, 7, 5, 0.85);
+
+  /* 액센트 — 노을빛 팔레트 */
+  --accent-wine: #B91C3C;       /* 메인 (CTA, 액센트) */
+  --accent-wine-glow: #E63960;  /* 호버, 강조 */
+  --accent-wine-deep: #8B1535;  /* 그림자, 깊이 */
+
+  --accent-violet: #6B46C1;     /* 추억, 보조 */
+  --accent-violet-glow: #8B5CF6;
+
+  --accent-gold: #D4A574;       /* 강조, 미세한 빛 */
+  --accent-gold-bright: #F2C879; /* 호버 시 */
+  --accent-gold-soft: rgba(212, 165, 116, 0.15);
+
+  /* 텍스트 */
+  --text-primary: #F5E9D8;      /* 따뜻한 화이트 */
+  --text-secondary: #BFAE9A;
+  --text-muted: #6B5D4F;
+  --text-whisper: #3D342B;       /* 거의 안 보이는 액센트 */
+
+  /* 상태 */
+  --status-success: #7FB069;
+  --status-warning: #E8B04C;
+  --status-error: #C04545;
+  --status-info: #5A8DBE;
+
+  /* ----- 2-2. Typography ----- */
+
+  /* 폰트 패밀리 */
+  --font-display-en: 'Cormorant Garamond', Georgia, serif;
+  --font-display-kr: 'Noto Serif KR', serif;
+  --font-batang: 'Gowun Batang', serif;
+  --font-body: 'Pretendard', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'D2 Coding', monospace;
+
+  /* 폰트 사이즈 (반응형) */
+  --text-hero-en: clamp(64px, 11vw, 156px);
+  --text-hero-kr: clamp(20px, 2.4vw, 34px);
+  --text-h1: clamp(36px, 5vw, 64px);
+  --text-h2: clamp(28px, 3.5vw, 44px);
+  --text-h3: clamp(20px, 2.5vw, 28px);
+  --text-body-lg: 18px;
+  --text-body: 16px;
+  --text-small: 14px;
+  --text-tiny: 12px;
+  --text-micro: 11px;
+
+  /* 폰트 두께 */
+  --weight-thin: 200;
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+
+  /* 줄 간격 */
+  --leading-tight: 1.1;
+  --leading-snug: 1.3;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.7;
+  --leading-loose: 1.9;
+
+  /* 글자 간격 */
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.05em;
+  --tracking-wider: 0.15em;
+  --tracking-widest: 0.3em;
+  --tracking-cinematic: 0.5em;  /* 한글 시네마 타이포 전용 */
+
+  /* ----- 2-3. Spacing (8px 기반) ----- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  /* ----- 2-4. Radius ----- */
+  --radius-none: 0;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;       /* 최대값 — 시네마는 직선적 */
+  --radius-full: 9999px;   /* 원형 (아바타용) */
+
+  /* ----- 2-5. Shadows (글로우 중심) ----- */
+  --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.3);
+  --shadow-medium: 0 10px 40px rgba(0, 0, 0, 0.5);
+  --shadow-cinema: 0 20px 60px rgba(0, 0, 0, 0.6);
+  --shadow-wine-glow: 0 10px 40px rgba(185, 28, 60, 0.3);
+  --shadow-wine-glow-strong: 0 16px 50px rgba(230, 57, 96, 0.5);
+  --shadow-gold-glow: 0 0 24px rgba(212, 165, 116, 0.3);
+  --shadow-violet-glow: 0 0 30px rgba(107, 70, 193, 0.4);
+
+  /* ----- 2-6. Motion ----- */
+  --ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-velvet: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-curtain: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --duration-instant: 150ms;
+  --duration-fast: 300ms;
+  --duration-base: 500ms;
+  --duration-slow: 800ms;
+  --duration-cinema: 1200ms;
+  --duration-epic: 2000ms;
+
+  /* ----- 2-7. Z-index ----- */
+  --z-below: -1;
+  --z-base: 0;
+  --z-content: 10;
+  --z-overlay: 50;
+  --z-nav: 100;
+  --z-modal: 200;
+  --z-toast: 300;
+  --z-grain: 9999;  /* 필름 그레인은 항상 최상위 */
+  --z-vignette: 9998;
+
+  /* ----- 2-8. Layout ----- */
+  --container-max: 1400px;
+  --container-padding: clamp(24px, 4vw, 56px);
+  --header-height: 80px;
+  --header-height-mobile: 64px;
+}
+
+
+/* ============ 3. 할머니 모드 (large_text_mode) ============ */
+[data-large-text="true"] {
+  --text-body-lg: 22px;
+  --text-body: 20px;
+  --text-small: 18px;
+  --text-tiny: 16px;
+  --text-h1: clamp(44px, 6vw, 72px);
+  --text-h2: clamp(34px, 4vw, 52px);
+  --text-h3: clamp(26px, 3vw, 36px);
+}
+
+
+/* ============ 4. RESET & BASE ============ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-weight: var(--weight-light);
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-tight);
+  overflow-x: hidden;
+  min-height: 100vh;
+  position: relative;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img, video {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul, ol {
+  list-style: none;
+}
+
+
+/* ============ 5. 글로벌 영화관 효과 ============ */
+
+/* 5-1. 필름 그레인 (전역) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-grain);
+  opacity: 0.08;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.95 0 0 0 0 0.85 0 0 0 0 0.7 0 0 0 1 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  animation: grainShift 8s steps(8) infinite;
+}
+
+@keyframes grainShift {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(-2%, -3%); }
+  30% { transform: translate(3%, -2%); }
+  50% { transform: translate(-1%, 4%); }
+  70% { transform: translate(4%, 1%); }
+  90% { transform: translate(-3%, -1%); }
+}
+
+/* 5-2. Vignette (전역, 영화관 시야) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-vignette);
+  background: radial-gradient(ellipse at center,
+    transparent 30%,
+    rgba(10, 7, 5, 0.4) 75%,
+    rgba(10, 7, 5, 0.85) 100%);
+}
+
+
+/* ============ 6. UTILITY CLASSES ============ */
+
+/* 6-1. Layout */
+.container {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 var(--container-padding);
+}
+
+.section {
+  padding: var(--space-32) 0;
+}
+
+.section-sm {
+  padding: var(--space-20) 0;
+}
+
+/* 6-2. Typography */
+.text-display-en {
+  font-family: var(--font-display-en);
+  font-weight: var(--weight-light);
+  letter-spacing: var(--tracking-tight);
+}
+
+.text-display-kr {
+  font-family: var(--font-display-kr);
+  font-weight: var(--weight-thin);
+  letter-spacing: var(--tracking-cinematic);
+}
+
+.text-batang {
+  font-family: var(--font-batang);
+  font-weight: var(--weight-regular);
+  letter-spacing: var(--tracking-wide);
+}
+
+.text-eyebrow {
+  font-family: var(--font-display-en);
+  font-style: italic;
+  font-size: var(--text-tiny);
+  letter-spacing: var(--tracking-widest);
+  color: var(--accent-gold);
+  text-transform: uppercase;
+}
+
+.text-meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-tiny);
+  letter-spacing: var(--tracking-wide);
+  color: var(--text-muted);
+}
+
+/* 6-3. Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-12);
+  font-family: var(--font-body);
+  font-weight: var(--weight-medium);
+  font-size: var(--text-small);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  border-radius: var(--radius-sm);
+  transition: all var(--duration-base) var(--ease-cinema);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-wine) 0%, var(--accent-wine-deep) 100%);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-wine-glow), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-wine-glow-strong), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  letter-spacing: 0.32em;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--text-whisper);
+}
+
+.btn-ghost:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+}
+
+/* 6-4. Cards */
+.card {
+  background: var(--bg-elevated);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: all var(--duration-base) var(--ease-cinema);
+  position: relative;
+}
+
+.card:hover {
+  transform: translateY(-8px);
+  box-shadow: var(--shadow-cinema), 0 0 0 1px var(--accent-gold);
+}
+
+/* 6-5. Helpers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.fade-in {
+  opacity: 0;
+  animation: fadeIn var(--duration-cinema) var(--ease-cinema) forwards;
+}
+
+.fade-up {
+  opacity: 0;
+  animation: fadeUp var(--duration-cinema) var(--ease-cinema) forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+
+/* ============ 7. SCROLLBAR (시네마 스타일) ============ */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-deep);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bg-mist);
+  border-radius: var(--radius-sm);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-gold-soft);
+}
+
+
+/* ============ 8. SELECTION ============ */
+::selection {
+  background: var(--accent-wine);
+  color: var(--text-primary);
+}
+
+
+/* ============ 9. RESPONSIVE BREAKPOINTS ============ */
+/*
+   사용법:
+   @media (max-width: 768px) { ... }   // 모바일
+   @media (max-width: 1024px) { ... }  // 태블릿
+   @media (min-width: 1440px) { ... }  // 데스크톱 와이드
+   @media (min-width: 1920px) { ... }  // TV / 4K
+*/
+
+@media (max-width: 768px) {
+  :root {
+    --container-padding: 24px;
+    --space-32: 80px;
+    --space-24: 60px;
+  }
+}
+
+
+/* ============ 10. PRINT (혹시 모를) ============ */
+@media print {
+  body::before, body::after { display: none; }
+}
+
+
+/* ============ 11. REDUCED MOTION (접근성) ============ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

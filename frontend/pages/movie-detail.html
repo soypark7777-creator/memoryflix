@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MemoryFlix · 영화 상세</title>
+<link rel="stylesheet" href="../styles/design-tokens.css">
+<style>
+
+/* ============ 0. GLOBAL ============ */
+body { background: var(--bg-deep); overflow-x: hidden; }
+
+/* ============ 1. HERO ============ */
+.hero {
+  position: relative;
+  width: 100%; height: 92vh; min-height: 560px;
+  display: flex; align-items: flex-end;
+  overflow: hidden;
+}
+
+.hero-backdrop {
+  position: absolute; inset: 0;
+  background-size: cover;
+  background-position: center 20%;
+  filter: brightness(0.55) saturate(0.7);
+  transform: scale(1.04);
+  transition: transform 8s var(--ease-cinema);
+}
+.hero-backdrop.loaded { transform: scale(1); }
+
+/* 그라디언트 겹치기 3레이어 */
+.hero-grad-bottom {
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    to top,
+    var(--bg-deep) 0%,
+    rgba(10,7,5,0.75) 40%,
+    rgba(10,7,5,0.2) 70%,
+    transparent 100%
+  );
+}
+.hero-grad-side {
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    to right,
+    rgba(10,7,5,0.85) 0%,
+    transparent 55%
+  );
+}
+/* 필름 그레인 */
+.hero-grain {
+  position: absolute; inset: 0;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px;
+  pointer-events: none;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  padding: 0 var(--container-padding) var(--space-14);
+  max-width: var(--container-max);
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.hero-eyebrow {
+  display: flex; align-items: center; gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  opacity: 0; animation: fadeUp 0.9s var(--ease-cinema) 0.1s forwards;
+}
+
+.hero-category {
+  font-family: var(--font-display-en);
+  font-style: italic;
+  font-size: 12px;
+  letter-spacing: var(--tracking-widest);
+  color: var(--accent-gold);
+  text-transform: uppercase;
+}
+
+.hero-sep {
+  width: 1px; height: 14px;
+  background: var(--text-whisper);
+}
+
+.hero-date {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.hero-location {
+  font-family: var(--font-batang);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.hero-title {
+  font-family: var(--font-display-kr);
+  font-weight: var(--weight-thin);
+  font-size: clamp(36px, 6vw, 72px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin-bottom: var(--space-4);
+  max-width: 680px;
+  opacity: 0; animation: fadeUp 1s var(--ease-cinema) 0.25s forwards;
+}
+
+.hero-desc {
+  font-family: var(--font-batang);
+  font-size: clamp(15px, 1.5vw, 17px);
+  line-height: var(--leading-loose);
+  color: var(--text-secondary);
+  max-width: 520px;
+  margin-bottom: var(--space-7);
+  opacity: 0; animation: fadeUp 1s var(--ease-cinema) 0.4s forwards;
+}
+
+.hero-actions {
+  display: flex; align-items: center; gap: var(--space-4);
+  opacity: 0; animation: fadeUp 1s var(--ease-cinema) 0.55s forwards;
+}
+
+.btn-play {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-4) var(--space-8);
+  background: var(--accent-wine);
+  color: var(--text-primary);
+  border: none; border-radius: var(--radius-sm);
+  font-family: var(--font-display-kr);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background var(--duration-fast) var(--ease-cinema),
+              transform var(--duration-fast);
+}
+.btn-play:hover { background: var(--accent-wine-glow); transform: translateY(-1px); }
+.btn-play svg { width: 18px; height: 18px; fill: currentColor; }
+
+.btn-like {
+  width: 52px; height: 52px;
+  border-radius: var(--radius-full);
+  background: rgba(10,7,5,0.6);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(245,233,216,0.2);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-cinema);
+  position: relative;
+  overflow: visible;
+}
+.btn-like:hover { border-color: var(--accent-wine-glow); }
+
+.btn-like svg {
+  width: 22px; height: 22px;
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.8;
+  transition: all var(--duration-base) var(--ease-cinema);
+  transform-origin: center;
+}
+.btn-like.liked svg {
+  fill: var(--accent-wine-glow);
+  stroke: var(--accent-wine-glow);
+}
+
+/* 좋아요 폭발 파티클 */
+@keyframes heartBurst {
+  0%   { transform: scale(0.4) rotate(-10deg); opacity: 1; }
+  60%  { transform: scale(1.5) rotate(5deg); opacity: 1; }
+  100% { transform: scale(1.15) rotate(0deg); opacity: 1; }
+}
+.btn-like.liked svg { animation: heartBurst 0.45s var(--ease-cinema) forwards; }
+
+.like-count {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+/* ============ 2. BODY ============ */
+.body {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-12) var(--container-padding) var(--space-20);
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: var(--space-12);
+  align-items: start;
+}
+
+/* ============ 3. MAIN COLUMN ============ */
+.main-col {}
+
+/* 등장인물 */
+.section-label {
+  font-family: var(--font-display-en);
+  font-style: italic;
+  font-size: 11px;
+  letter-spacing: var(--tracking-widest);
+  color: var(--text-whisper);
+  text-transform: uppercase;
+  margin-bottom: var(--space-5);
+}
+
+.people-row {
+  display: flex; gap: var(--space-4); flex-wrap: wrap;
+  margin-bottom: var(--space-10);
+}
+
+.person-chip {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--bg-elevated);
+  border: 1px solid rgba(61,52,43,0.6);
+  border-radius: var(--radius-full);
+  transition: border-color var(--duration-fast);
+}
+.person-chip:hover { border-color: rgba(212,165,116,0.3); }
+
+.person-avatar {
+  width: 28px; height: 28px;
+  border-radius: var(--radius-full);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display-kr);
+  font-size: 11px; font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+.pa-0 { background: linear-gradient(135deg,#B91C3C,#8B1535); }
+.pa-1 { background: linear-gradient(135deg,#6B46C1,#4C2A8F); }
+.pa-2 { background: linear-gradient(135deg,#D4A574,#A57840); }
+.pa-3 { background: linear-gradient(135deg,#4A7C59,#2D5C3A); }
+.pa-4 { background: linear-gradient(135deg,#8B4513,#5C2E0A); }
+.pa-5 { background: linear-gradient(135deg,#4A6FA5,#2E4A7A); }
+
+.person-name {
+  font-family: var(--font-display-kr);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* 태그 */
+.tags-row {
+  display: flex; flex-wrap: wrap; gap: var(--space-2);
+  margin-bottom: var(--space-10);
+}
+
+.tag-chip {
+  padding: 4px 12px;
+  background: rgba(107,70,193,0.1);
+  border: 1px solid rgba(107,70,193,0.2);
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-violet-glow);
+  letter-spacing: 0.05em;
+}
+
+/* 시놉시스 */
+.synopsis {
+  font-family: var(--font-batang);
+  font-size: clamp(15px, 1.6vw, 17px);
+  line-height: 2;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-12);
+  position: relative;
+  padding-left: var(--space-6);
+}
+.synopsis::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 8px; bottom: 8px;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--accent-wine), transparent);
+}
+
+/* ============ 4. FEEDBACK ============ */
+.feedback-section {
+  margin-top: var(--space-2);
+}
+
+.feedback-header {
+  display: flex; align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid rgba(61,52,43,0.4);
+}
+
+.feedback-title {
+  font-family: var(--font-display-kr);
+  font-weight: var(--weight-light);
+  font-size: clamp(20px, 2.5vw, 26px);
+  color: var(--text-primary);
+}
+
+.feedback-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+}
+
+/* ── 피드백 작성 편지지 ── */
+.letter-wrap {
+  position: relative;
+  margin-bottom: var(--space-8);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+/* 편지지 배경 — 라인드 페이퍼 느낌 */
+.letter-wrap::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(
+      transparent,
+      transparent 31px,
+      rgba(212,165,116,0.06) 31px,
+      rgba(212,165,116,0.06) 32px
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.letter-inner {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(135deg,
+    rgba(20,16,12,0.95) 0%,
+    rgba(31,24,19,0.95) 100%
+  );
+  border: 1px solid rgba(212,165,116,0.15);
+  border-radius: var(--radius-md);
+  padding: var(--space-6) var(--space-7);
+}
+
+.letter-from {
+  font-family: var(--font-display-en);
+  font-style: italic;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: var(--accent-gold);
+  text-transform: uppercase;
+  margin-bottom: var(--space-3);
+}
+
+.letter-name-line {
+  font-family: var(--font-display-kr);
+  font-size: var(--text-small);
+  color: var(--text-muted);
+  margin-bottom: var(--space-5);
+}
+
+.letter-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--font-batang);
+  font-size: clamp(15px, 1.5vw, 17px);
+  color: var(--text-primary);
+  line-height: 2;
+  resize: none;
+  min-height: 100px;
+  caret-color: var(--accent-gold);
+}
+
+.letter-textarea::placeholder {
+  color: var(--text-whisper);
+  font-style: italic;
+}
+
+.letter-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid rgba(61,52,43,0.4);
+}
+
+.letter-char-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-whisper);
+}
+
+.btn-send {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-3) var(--space-6);
+  background: var(--accent-wine);
+  color: var(--text-primary);
+  border: none; border-radius: var(--radius-sm);
+  font-family: var(--font-display-kr);
+  font-size: 13px; font-weight: var(--weight-medium);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+.btn-send:hover:not(:disabled) { background: var(--accent-wine-glow); }
+.btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-send svg { width: 13px; height: 13px; }
+
+/* ── 피드백 카드 목록 ── */
+.feedback-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.feedback-card {
+  background: var(--bg-elevated);
+  border: 1px solid rgba(61,52,43,0.5);
+  border-radius: var(--radius-md);
+  padding: var(--space-6) var(--space-7);
+  position: relative;
+  transition: border-color var(--duration-fast);
+}
+.feedback-card:hover { border-color: rgba(212,165,116,0.2); }
+
+.feedback-card-header {
+  display: flex; align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.feedback-avatar {
+  width: 34px; height: 34px;
+  border-radius: var(--radius-full);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display-kr);
+  font-size: 13px; font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.feedback-author {
+  font-family: var(--font-display-kr);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+}
+
+.feedback-role {
+  font-family: var(--font-batang);
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.feedback-time {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-whisper);
+  letter-spacing: 0.05em;
+  margin-left: auto;
+}
+
+.feedback-content {
+  font-family: var(--font-batang);
+  font-size: clamp(14px, 1.4vw, 16px);
+  line-height: var(--leading-loose);
+  color: var(--text-secondary);
+}
+
+.feedback-delete {
+  position: absolute;
+  top: var(--space-4); right: var(--space-5);
+  background: none; border: none;
+  color: var(--text-whisper); cursor: pointer;
+  font-size: 16px;
+  opacity: 0;
+  transition: opacity var(--duration-fast), color var(--duration-fast);
+}
+.feedback-card:hover .feedback-delete { opacity: 1; }
+.feedback-delete:hover { color: rgba(192,69,69,0.7); }
+
+/* 빈 피드백 상태 */
+.feedback-empty {
+  text-align: center;
+  padding: var(--space-12) var(--space-6);
+  color: var(--text-muted);
+  font-family: var(--font-batang);
+  font-size: var(--text-small);
+  line-height: var(--leading-loose);
+}
+
+/* ============ 5. SIDE COLUMN ============ */
+.side-col {}
+
+.side-sticky {
+  position: sticky;
+  top: 96px;
+}
+
+.meta-card {
+  background: var(--bg-elevated);
+  border: 1px solid rgba(61,52,43,0.6);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: var(--space-5);
+}
+
+.meta-poster {
+  aspect-ratio: 2 / 3;
+  background: var(--bg-mist);
+  overflow: hidden;
+  position: relative;
+}
+.meta-poster img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: transform var(--duration-slow) var(--ease-cinema);
+}
+.meta-poster:hover img { transform: scale(1.04); }
+.meta-poster-fallback {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 64px; color: var(--text-whisper);
+}
+
+.meta-body {
+  padding: var(--space-5) var(--space-6);
+}
+
+.meta-row {
+  display: flex; justify-content: space-between;
+  align-items: baseline;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid rgba(61,52,43,0.35);
+}
+.meta-row:last-child { border-bottom: none; }
+
+.meta-key {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--text-whisper);
+  text-transform: uppercase;
+}
+
+.meta-val {
+  font-family: var(--font-display-kr);
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-align: right;
+  max-width: 140px;
+}
+
+.grok-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px;
+  background: rgba(107,70,193,0.15);
+  border: 1px solid rgba(107,70,193,0.25);
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent-violet-glow);
+  letter-spacing: 0.05em;
+}
+
+/* ============ 6. NAV ============ */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: var(--z-nav);
+  padding: var(--space-5) var(--container-padding);
+  display: flex; justify-content: space-between; align-items: center;
+  background: linear-gradient(180deg, rgba(10,7,5,0.92) 0%, transparent 100%);
+  backdrop-filter: blur(4px);
+  transition: background var(--duration-base);
+}
+.nav.scrolled {
+  background: rgba(10,7,5,0.95);
+  border-bottom: 1px solid rgba(61,52,43,0.4);
+  backdrop-filter: blur(12px);
+}
+
+.nav-logo {
+  font-family: var(--font-display-en);
+  font-size: 20px; font-weight: var(--weight-medium);
+  letter-spacing: 0.2em; text-transform: uppercase;
+  display: flex; align-items: center; gap: var(--space-3);
+  color: var(--text-primary); text-decoration: none;
+}
+.nav-logo .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-wine);
+  box-shadow: 0 0 10px var(--accent-wine-glow);
+}
+
+.nav-back {
+  font-family: var(--font-display-kr); font-size: var(--text-small);
+  color: var(--text-secondary); text-decoration: none;
+  display: flex; align-items: center; gap: var(--space-2);
+  transition: color var(--duration-fast);
+}
+.nav-back:hover { color: var(--accent-gold); }
+.nav-back svg { width: 14px; height: 14px; }
+
+/* ============ 7. SKELETON ============ */
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-elevated) 0%, var(--bg-mist) 50%, var(--bg-elevated) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.8s infinite;
+  border-radius: var(--radius-sm);
+}
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+@keyframes fadeUp {
+  from { opacity:0; transform: translateY(12px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+/* ============ 7-1. RELATED MOVIES ============ */
+.related-section {
+  margin-top: var(--space-14);
+  padding-top: var(--space-10);
+  border-top: 1px solid rgba(61,52,43,0.4);
+  opacity: 0; animation: fadeUp .8s var(--ease-cinema) .7s forwards;
+}
+.related-eyebrow {
+  font-family: var(--font-display-en); font-style: italic;
+  font-size: 11px; letter-spacing: var(--tracking-widest);
+  color: var(--text-whisper); text-transform: uppercase;
+  margin-bottom: var(--space-3);
+}
+.related-title {
+  font-family: var(--font-display-kr); font-weight: var(--weight-light);
+  font-size: clamp(20px, 2.5vw, 26px); color: var(--text-primary);
+  margin-bottom: var(--space-7);
+}
+
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-5);
+}
+
+.related-card {
+  cursor: pointer; text-decoration: none;
+  display: block;
+  transition: transform var(--duration-base) var(--ease-cinema);
+}
+.related-card:hover { transform: translateY(-6px); }
+
+.related-poster {
+  aspect-ratio: 2 / 3; border-radius: var(--radius-md);
+  overflow: hidden; background: var(--bg-elevated);
+  margin-bottom: var(--space-3); position: relative;
+  box-shadow: var(--shadow-soft);
+  transition: box-shadow var(--duration-base);
+}
+.related-card:hover .related-poster { box-shadow: var(--shadow-cinema); }
+
+.related-poster img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform var(--duration-slow) var(--ease-cinema);
+}
+.related-card:hover .related-poster img { transform: scale(1.06); }
+
+.related-poster-fallback {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px; color: var(--text-whisper);
+}
+
+.related-name {
+  font-family: var(--font-display-kr); font-size: 13px;
+  color: var(--text-secondary); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;
+}
+.related-meta {
+  font-family: var(--font-mono); font-size: 10px; color: var(--text-whisper);
+}
+
+/* ============ 7-2. AUDIO RECORDING ============ */
+.audio-rec-area {
+  padding-top: var(--space-4); margin-top: var(--space-3);
+  border-top: 1px dashed rgba(212,165,116,0.12);
+  display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+  min-height: 40px;
+}
+.btn-mic {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: var(--bg-mist); border: 1px solid rgba(212,165,116,0.2);
+  color: var(--text-muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--duration-fast);
+}
+.btn-mic:hover { border-color: var(--accent-gold); color: var(--accent-gold); }
+.btn-mic.recording {
+  background: var(--accent-wine); border-color: var(--accent-wine);
+  color: var(--text-primary);
+  animation: mic-pulse 1.2s ease infinite;
+}
+@keyframes mic-pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(185,28,60,0.5); }
+  50%      { box-shadow: 0 0 0 8px rgba(185,28,60,0); }
+}
+.audio-hint { font-family: var(--font-batang); font-size: 11px; color: var(--text-whisper); }
+.rec-state { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.rec-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  background: var(--status-error); animation: blink .7s step-end infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+.rec-timer { font-family: var(--font-mono); font-size: 13px; color: var(--text-secondary); }
+.btn-rec-stop {
+  background: none; border: 1px solid rgba(212,165,116,0.25); border-radius: var(--radius-sm);
+  padding: 3px var(--space-3); font-family: var(--font-batang); font-size: 12px;
+  color: var(--text-muted); cursor: pointer; transition: all var(--duration-fast);
+}
+.btn-rec-stop:hover { border-color: var(--accent-gold); color: var(--text-secondary); }
+.btn-rec-cancel, .btn-rec-redo, .btn-rec-discard {
+  background: none; border: none; font-family: var(--font-batang);
+  font-size: 12px; cursor: pointer; transition: color var(--duration-fast); padding: 0;
+}
+.btn-rec-cancel, .btn-rec-redo { color: var(--text-whisper); }
+.btn-rec-cancel:hover, .btn-rec-redo:hover { color: var(--text-muted); }
+.btn-rec-discard { color: rgba(192,69,69,0.35); }
+.btn-rec-discard:hover { color: #e07070; }
+.audio-preview-wrap { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; flex: 1; }
+.audio-preview-player { height: 30px; flex: 1; min-width: 100px; }
+
+/* 피드백 카드 오디오 */
+.feedback-audio { margin-top: var(--space-3); }
+.feedback-audio audio { height: 28px; width: 100%; border-radius: 4px; }
+
+/* 토스트 */
+.toast {
+  position: fixed; bottom: var(--space-8); left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--bg-elevated); border: 1px solid rgba(61,52,43,0.6);
+  border-radius: var(--radius-sm); padding: var(--space-3) var(--space-6);
+  font-family: var(--font-batang); font-size: var(--text-small);
+  color: var(--text-secondary); box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  z-index: 9999; opacity: 0; pointer-events: none; white-space: nowrap;
+  transition: opacity .3s, transform .3s;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ============ 8. RESPONSIVE ============ */
+@media (max-width: 900px) {
+  .body {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+  .side-col { order: -1; }
+  .side-sticky { position: static; }
+  .meta-card { display: grid; grid-template-columns: 160px 1fr; }
+  .meta-poster { aspect-ratio: auto; }
+}
+
+@media (max-width: 600px) {
+  .hero-content { padding-bottom: var(--space-10); }
+  .hero-title { font-size: clamp(28px, 7vw, 40px); }
+  .hero-desc { display: none; }
+  .body { padding: var(--space-8) var(--space-5) var(--space-14); }
+  .meta-card { grid-template-columns: 1fr; }
+  .meta-poster { max-height: 220px; }
+  .letter-inner { padding: var(--space-5) var(--space-5); }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav" id="nav">
+  <a href="home.html" class="nav-logo">
+    <span class="dot"></span>
+    MemoryFlix
+  </a>
+  <a href="home.html" class="nav-back">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="15 18 9 12 15 6"></polyline>
+    </svg>
+    홈으로
+  </a>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="heroSection">
+  <div class="hero-backdrop" id="heroBackdrop"></div>
+  <div class="hero-grad-bottom"></div>
+  <div class="hero-grad-side"></div>
+  <div class="hero-grain"></div>
+
+  <div class="hero-content">
+    <div class="hero-eyebrow" id="heroEyebrow">
+      <span class="hero-category" id="heroCategory">Loading</span>
+      <div class="hero-sep"></div>
+      <span class="hero-date" id="heroDate"></span>
+      <div class="hero-sep"></div>
+      <span class="hero-location" id="heroLocation"></span>
+    </div>
+    <h1 class="hero-title" id="heroTitle">
+      <span class="skeleton" style="display:block;height:1.2em;width:420px;max-width:90%;"></span>
+    </h1>
+    <p class="hero-desc" id="heroDesc"></p>
+    <div class="hero-actions" id="heroActions">
+      <a class="btn-play" id="btnPlay" href="#">
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+        재생하기
+      </a>
+      <button class="btn-like" id="btnLike" aria-label="좋아요">
+        <svg viewBox="0 0 24 24">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+      </button>
+      <span class="like-count" id="likeCount">0</span>
+    </div>
+  </div>
+</section>
+
+<!-- BODY -->
+<div class="body" id="bodySection">
+
+  <!-- MAIN -->
+  <div class="main-col">
+
+    <!-- 등장인물 -->
+    <div class="section-label">Cast · 등장인물</div>
+    <div class="people-row" id="castRow"></div>
+
+    <!-- 태그 -->
+    <div class="section-label">Tags · 태그</div>
+    <div class="tags-row" id="tagsRow"></div>
+
+    <!-- 시놉시스 -->
+    <div class="section-label">Synopsis · 줄거리</div>
+    <p class="synopsis" id="synopsis"></p>
+
+    <!-- 피드백 -->
+    <div class="feedback-section">
+      <div class="feedback-header">
+        <h2 class="feedback-title">가족의 이야기</h2>
+        <span class="feedback-count" id="feedbackCountLabel">0개의 편지</span>
+      </div>
+
+      <!-- 편지지 작성창 -->
+      <div class="letter-wrap" id="letterWrap">
+        <div class="letter-inner">
+          <div class="letter-from">From</div>
+          <div class="letter-name-line" id="letterFrom">로그인 후 편지를 남겨보세요</div>
+          <textarea class="letter-textarea" id="letterTextarea"
+            placeholder="이 영화를 보며 어떤 마음이 드셨나요?&#10;소중한 한마디를 남겨주세요."
+            rows="4" maxlength="500"></textarea>
+          <!-- 음성 녹음 -->
+          <div class="audio-rec-area" id="audioRecArea">
+            <div id="audioIdle" style="display:flex;align-items:center;gap:var(--space-3);">
+              <button class="btn-mic" id="btnMic" type="button" aria-label="마이크로 녹음">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" y1="19" x2="12" y2="23"/>
+                  <line x1="8" y1="23" x2="16" y2="23"/>
+                </svg>
+              </button>
+              <span class="audio-hint">음성으로도 남길 수 있어요</span>
+            </div>
+            <div class="rec-state" id="audioRecState" style="display:none;">
+              <span class="rec-dot"></span>
+              <span class="rec-timer" id="recTimer">00:00</span>
+              <button class="btn-rec-stop" id="btnRecStop" type="button">■ 중지</button>
+              <button class="btn-rec-cancel" id="btnRecCancel" type="button">취소</button>
+            </div>
+            <div class="audio-preview-wrap" id="audioPreviewWrap" style="display:none;">
+              <audio class="audio-preview-player" id="audioPreviewEl" controls preload="none"></audio>
+              <button class="btn-rec-redo" id="btnRecRedo" type="button">다시 녹음</button>
+              <button class="btn-rec-discard" id="btnRecDiscard" type="button">삭제</button>
+            </div>
+          </div>
+
+          <div class="letter-footer">
+            <span class="letter-char-count"><span id="charCount">0</span> / 500</span>
+            <button class="btn-send" id="btnSend" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+              편지 보내기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 피드백 목록 -->
+      <div class="feedback-list" id="feedbackList">
+        <div class="skeleton" style="height:100px;border-radius:var(--radius-md);"></div>
+        <div class="skeleton" style="height:100px;border-radius:var(--radius-md);"></div>
+      </div>
+    </div>
+
+    <!-- 관련 영화 -->
+    <div class="related-section" id="relatedSection" style="display:none;">
+      <p class="related-eyebrow">같은 가족의 영화</p>
+      <h2 class="related-title">이런 영화도 있어요</h2>
+      <div class="related-grid" id="relatedGrid"></div>
+    </div>
+
+  </div>
+
+  <!-- SIDE -->
+  <div class="side-col">
+    <div class="side-sticky">
+
+      <div class="meta-card" id="metaCard">
+        <div class="meta-poster" id="metaPoster">
+          <div class="meta-poster-fallback">◈</div>
+        </div>
+        <div class="meta-body" id="metaBody">
+          <div class="meta-row">
+            <span class="meta-key">Duration</span>
+            <span class="meta-val" id="metaDuration">-</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">Date</span>
+            <span class="meta-val" id="metaDate">-</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">Location</span>
+            <span class="meta-val" id="metaLocation">-</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">Created by</span>
+            <span class="meta-val" id="metaCreatedBy">-</span>
+          </div>
+          <div class="meta-row" id="metaGrokRow" style="display:none;">
+            <span class="meta-key">AI</span>
+            <span class="meta-val"><span class="grok-badge">◈ AI 생성</span></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { movies as moviesApi, feedbacks as feedbacksApi, API_BASE_URL } from '../scripts/api.js';
+import { requireAuth, getCurrentMember, applyLargeTextMode } from '../scripts/auth.js';
+
+// ──────────────────────────────────────────────
+// 헬퍼
+// ──────────────────────────────────────────────
+function formatDuration(sec) {
+  if (!sec) return '사진';
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}분 ${String(s).padStart(2,'0')}초`;
+}
+
+function formatDate(str) {
+  if (!str) return '-';
+  const d = new Date(str);
+  return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
+}
+
+function formatRelativeTime(str) {
+  const diff = Date.now() - new Date(str).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1)  return '방금 전';
+  if (m < 60) return `${m}분 전`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}시간 전`;
+  const day = Math.floor(h / 24);
+  if (day < 30) return `${day}일 전`;
+  return formatDate(str);
+}
+
+const AVATAR_COLORS = ['pa-0','pa-1','pa-2','pa-3','pa-4','pa-5'];
+
+// ──────────────────────────────────────────────
+// 가드 + 초기화
+// ──────────────────────────────────────────────
+const me = await requireAuth();
+applyLargeTextMode();
+
+const params  = new URLSearchParams(window.location.search);
+const movieId = params.get('id');
+
+if (!movieId) {
+  window.location.href = 'home.html';
+  throw new Error('no movie id');
+}
+
+// nav 스크롤
+const navEl = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  navEl.classList.toggle('scrolled', window.scrollY > 80);
+});
+
+// ──────────────────────────────────────────────
+// 영화 상세 로드
+// ──────────────────────────────────────────────
+const res = await moviesApi.detail(movieId);
+
+if (!res.success) {
+  document.getElementById('heroTitle').textContent = '영화를 찾을 수 없어요';
+  document.getElementById('heroDesc').textContent  = res.error?.message ?? '';
+  throw new Error(res.error?.code);
+}
+
+const movie = res.data;
+
+// ── 히어로 ──
+document.title = `MemoryFlix · ${movie.title}`;
+
+if (movie.poster_url) {
+  const bd = document.getElementById('heroBackdrop');
+  bd.style.backgroundImage = `url('${movie.poster_url}')`;
+  const img = new Image();
+  img.onload = () => bd.classList.add('loaded');
+  img.src = movie.poster_url;
+}
+
+const catMap = {
+  today:'Now Showing', by_season:'By Season', memory_lane:'Memory Lane',
+  siblings:'Siblings', documentary:'Documentary', laughter:'Laughter',
+  photo_gallery:'Stills', travel:'Journeys', school:'School Days'
+};
+
+document.getElementById('heroCategory').textContent = catMap[movie.category] || movie.category || '';
+document.getElementById('heroDate').textContent     = movie.event_date ? new Date(movie.event_date).toLocaleDateString('ko-KR',{year:'numeric',month:'short'}) : '';
+document.getElementById('heroLocation').textContent = movie.location || '';
+document.getElementById('heroTitle').textContent    = movie.title;
+document.getElementById('heroDesc').textContent     = movie.description || '';
+
+// 재생 버튼
+const playBtn = document.getElementById('btnPlay');
+if (movie.video_url) {
+  playBtn.href = `player.html?id=${movieId}`;
+} else {
+  playBtn.style.display = 'none';
+}
+
+// 좋아요
+let isLiked      = movie.stats?.is_liked_by_me ?? false;
+let likeCountNum = movie.stats?.like_count ?? 0;
+const likeBtn    = document.getElementById('btnLike');
+const likeCountEl = document.getElementById('likeCount');
+
+function renderLike() {
+  likeBtn.classList.toggle('liked', isLiked);
+  likeCountEl.textContent = likeCountNum;
+}
+renderLike();
+
+likeBtn.addEventListener('click', async () => {
+  // 낙관적 업데이트
+  isLiked = !isLiked;
+  likeCountNum += isLiked ? 1 : -1;
+  renderLike();
+
+  const r = await moviesApi.like(movieId);
+  if (r.success) {
+    isLiked      = r.data.is_liked;
+    likeCountNum = r.data.like_count;
+    renderLike();
+  } else {
+    // rollback
+    isLiked = !isLiked;
+    likeCountNum += isLiked ? 1 : -1;
+    renderLike();
+  }
+});
+
+// ── 등장인물 ──
+const castRow = document.getElementById('castRow');
+if (movie.people?.length) {
+  castRow.innerHTML = movie.people.map((p,i) => `
+    <div class="person-chip">
+      <div class="person-avatar ${AVATAR_COLORS[i % 6]}">${p.display_name[0]}</div>
+      <span class="person-name">${p.display_name}</span>
+    </div>
+  `).join('');
+} else {
+  castRow.parentElement.style.display = 'none';
+}
+
+// ── 태그 ──
+const tagsRow = document.getElementById('tagsRow');
+if (movie.tags?.length) {
+  tagsRow.innerHTML = movie.tags.map(t => `<span class="tag-chip"># ${t}</span>`).join('');
+} else {
+  tagsRow.parentElement.style.display = 'none';
+}
+
+// ── 시놉시스 ──
+const synopsisEl = document.getElementById('synopsis');
+synopsisEl.textContent = movie.description || '아직 줄거리가 없어요.';
+
+// ── 사이드 메타 ──
+if (movie.poster_url) {
+  document.getElementById('metaPoster').innerHTML =
+    `<img src="${movie.poster_url}" alt="${movie.title}" loading="lazy"
+       onerror="this.closest('.meta-poster').innerHTML='<div class=\\'meta-poster-fallback\\'>◈</div>'">`;
+}
+
+document.getElementById('metaDuration').textContent  = formatDuration(movie.duration_sec);
+document.getElementById('metaDate').textContent      = formatDate(movie.event_date);
+document.getElementById('metaLocation').textContent  = movie.location || '-';
+document.getElementById('metaCreatedBy').textContent = movie.created_by?.display_name || '-';
+
+if (movie.grok_generated) {
+  document.getElementById('metaGrokRow').style.display = 'flex';
+}
+
+// 시청 기록 전송 (비동기, 결과 무시)
+moviesApi.view(movieId, { watched_seconds: 0, completed: false });
+
+// ──────────────────────────────────────────────
+// 피드백
+// ──────────────────────────────────────────────
+// 편지지 작성자 표시
+if (me) {
+  document.getElementById('letterFrom').textContent =
+    `${me.display_name} (${me.role ?? ''})`;
+}
+
+const textarea = document.getElementById('letterTextarea');
+const charCount = document.getElementById('charCount');
+const sendBtn   = document.getElementById('btnSend');
+
+// ─────────────────────────────────────────────
+// 토스트
+// ─────────────────────────────────────────────
+let _toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function updateSendable() {
+  sendBtn.disabled = textarea.value.trim().length === 0 && !recordedBlob;
+}
+
+textarea.addEventListener('input', () => {
+  const len = textarea.value.length;
+  charCount.textContent = len;
+  updateSendable(); // was: sendBtn.disabled = len === 0
+});
+
+// ── 피드백 페이지네이션 상태 ──
+let fbPage        = 1;
+const FB_SIZE     = 8;
+let fbTotalCount  = 0;
+let fbHasNext     = false;
+
+function renderFeedbackCard(fb, i) {
+  const isMyFeedback = fb.member?.id === me?.id;
+  return `
+    <div class="feedback-card" data-id="${fb.id}">
+      <div class="feedback-card-header">
+        <div class="feedback-avatar ${AVATAR_COLORS[i % 6]}">
+          ${fb.member?.display_name?.[0] ?? '?'}
+        </div>
+        <div>
+          <span class="feedback-author">${fb.member?.display_name ?? ''}</span>
+          <span class="feedback-role">${fb.member?.role ?? ''}</span>
+        </div>
+        <span class="feedback-time">${formatRelativeTime(fb.created_at)}</span>
+      </div>
+      ${fb.content ? `<p class="feedback-content">${fb.content}</p>` : ''}
+      ${fb.audio_url ? `
+        <div class="feedback-audio">
+          <audio controls src="${fb.audio_url}" preload="none"></audio>
+        </div>` : ''}
+      ${isMyFeedback ? `<button class="feedback-delete" data-id="${fb.id}" title="삭제">×</button>` : ''}
+    </div>
+  `;
+}
+
+function attachDeleteHandlers(listEl) {
+  listEl.querySelectorAll('.feedback-delete:not([data-bound])').forEach(btn => {
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', async () => {
+      if (!confirm('편지를 삭제할까요?')) return;
+      const id = btn.dataset.id;
+      const dr = await feedbacksApi.remove(id);
+      if (dr.success) {
+        btn.closest('.feedback-card').remove();
+        fbTotalCount = Math.max(0, fbTotalCount - 1);
+        document.getElementById('feedbackCountLabel').textContent = `${fbTotalCount}개의 편지`;
+      }
+    });
+  });
+}
+
+async function loadFeedbacks(page = 1, append = false) {
+  const listEl  = document.getElementById('feedbackList');
+  const moreBtn = document.getElementById('fbMoreBtn');
+
+  const fr   = await moviesApi.feedbacks(movieId, page, FB_SIZE);
+  const data  = fr.success ? fr.data : null;
+  const items = data?.items ?? [];
+
+  fbHasNext     = data?.has_next ?? false;
+  fbTotalCount  = data?.total   ?? (append ? fbTotalCount + items.length : items.length);
+
+  document.getElementById('feedbackCountLabel').textContent = `${fbTotalCount}개의 편지`;
+
+  if (!append && !items.length) {
+    listEl.innerHTML = `
+      <div class="feedback-empty">
+        아직 편지가 없어요.<br>
+        이 영화를 보며 느낀 마음을 가족에게 전해보세요.
+      </div>`;
+    if (moreBtn) moreBtn.style.display = 'none';
+    return;
+  }
+
+  const startIdx = append ? listEl.querySelectorAll('.feedback-card').length : 0;
+  const newHtml  = items.map((fb, i) => renderFeedbackCard(fb, startIdx + i)).join('');
+
+  if (append) {
+    listEl.insertAdjacentHTML('beforeend', newHtml);
+  } else {
+    listEl.innerHTML = newHtml;
+  }
+
+  attachDeleteHandlers(listEl);
+
+  if (moreBtn) {
+    moreBtn.style.display = fbHasNext ? 'block' : 'none';
+  }
+}
+
+loadFeedbacks(1, false);
+
+// "더 보기" 버튼 (HTML에 주입)
+const fbMoreWrap = document.createElement('div');
+fbMoreWrap.style.cssText = 'text-align:center;margin-top:var(--space-6);';
+fbMoreWrap.innerHTML = `
+  <button id="fbMoreBtn" style="display:none;
+    background:transparent;border:1px solid rgba(212,165,116,0.25);
+    border-radius:var(--radius-sm);padding:var(--space-3) var(--space-8);
+    font-family:var(--font-display-kr);font-size:13px;
+    color:var(--text-muted);cursor:pointer;
+    transition:border-color .2s,color .2s;">
+    더 보기
+  </button>`;
+document.getElementById('feedbackList').insertAdjacentElement('afterend', fbMoreWrap);
+
+document.getElementById('fbMoreBtn').addEventListener('click', async () => {
+  fbPage++;
+  await loadFeedbacks(fbPage, true);
+});
+
+// ──────────────────────────────────────────────
+// 관련 영화
+// ──────────────────────────────────────────────
+function renderRelatedMovies(related) {
+  if (!related?.length) return;
+
+  const section = document.getElementById('relatedSection');
+  const grid    = document.getElementById('relatedGrid');
+
+  section.style.display = 'block';
+  grid.innerHTML = related.slice(0, 5).map(m => {
+    const year = m.event_date ? new Date(m.event_date).getFullYear() + '년' : '';
+    const dur  = m.duration_sec ? `${Math.floor(m.duration_sec / 60)}분` : '사진';
+    return `
+      <a class="related-card" href="movie-detail.html?id=${m.id}">
+        <div class="related-poster">
+          ${m.poster_url
+            ? `<img src="${m.poster_url}" alt="${m.title}" loading="lazy"
+                onerror="this.closest('.related-poster').innerHTML='<div class=\\'related-poster-fallback\\'>◈</div>'">`
+            : `<div class="related-poster-fallback">◈</div>`
+          }
+        </div>
+        <div class="related-name">${m.title}</div>
+        <div class="related-meta">${[year, dur].filter(Boolean).join(' · ')}</div>
+      </a>
+    `;
+  }).join('');
+}
+
+// 관련 영화: 전용 API 먼저 시도, 실패 시 movie.related_movies fallback
+(async () => {
+  const rel = await moviesApi.related(movieId).catch(() => ({ success: false }));
+  const items = rel.success
+    ? (rel.data?.items ?? [])
+    : (movie.related_movies ?? []);
+  renderRelatedMovies(items);
+})();
+
+// ─────────────────────────────────────────────
+// 음성 녹음
+// ─────────────────────────────────────────────
+let mediaRecorder  = null;
+let audioChunks    = [];
+let recInterval    = null;
+let recSeconds     = 0;
+let recordedBlob   = null;
+
+const btnMic         = document.getElementById('btnMic');
+const audioIdle      = document.getElementById('audioIdle');
+const audioRecState  = document.getElementById('audioRecState');
+const audioPreviewWrap = document.getElementById('audioPreviewWrap');
+const audioPreviewEl = document.getElementById('audioPreviewEl');
+const recTimerEl     = document.getElementById('recTimer');
+
+function showRecUI(state) {
+  audioIdle.style.display        = state === 'idle'      ? 'flex' : 'none';
+  audioRecState.style.display    = state === 'recording' ? 'flex' : 'none';
+  audioPreviewWrap.style.display = state === 'preview'   ? 'flex' : 'none';
+}
+
+btnMic.addEventListener('click', async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = []; recSeconds = 0;
+    const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
+    mediaRecorder = new MediaRecorder(stream, { mimeType });
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      recordedBlob = new Blob(audioChunks, { type: mimeType });
+      audioPreviewEl.src = URL.createObjectURL(recordedBlob);
+      showRecUI('preview');
+      updateSendable();
+    };
+    mediaRecorder.start();
+    btnMic.classList.add('recording');
+    recInterval = setInterval(() => {
+      recSeconds++;
+      recTimerEl.textContent = `${String(Math.floor(recSeconds/60)).padStart(2,'0')}:${String(recSeconds%60).padStart(2,'0')}`;
+      if (recSeconds >= 300) document.getElementById('btnRecStop').click();
+    }, 1000);
+    showRecUI('recording');
+  } catch (err) {
+    if (err.name === 'NotAllowedError') showToast('마이크 권한이 필요해요. 브라우저 설정을 확인해 주세요.');
+    else showToast('마이크를 사용할 수 없어요.');
+  }
+});
+
+function stopRecording() {
+  if (mediaRecorder?.state !== 'inactive') mediaRecorder?.stop();
+  clearInterval(recInterval);
+  btnMic.classList.remove('recording');
+}
+
+document.getElementById('btnRecStop').addEventListener('click', stopRecording);
+
+document.getElementById('btnRecCancel').addEventListener('click', () => {
+  stopRecording();
+  recordedBlob = null;
+  showRecUI('idle');
+  updateSendable();
+});
+
+document.getElementById('btnRecRedo').addEventListener('click', () => {
+  URL.revokeObjectURL(audioPreviewEl.src);
+  recordedBlob = null;
+  showRecUI('idle');
+  updateSendable();
+  setTimeout(() => btnMic.click(), 80);
+});
+
+document.getElementById('btnRecDiscard').addEventListener('click', () => {
+  URL.revokeObjectURL(audioPreviewEl.src);
+  recordedBlob = null;
+  showRecUI('idle');
+  updateSendable();
+});
+
+// ─────────────────────────────────────────────
+// 편지 보내기 (텍스트 + 음성)
+// ─────────────────────────────────────────────
+const SEND_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+  <line x1="22" y1="2" x2="11" y2="13"></line>
+  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+</svg>`;
+
+sendBtn.addEventListener('click', async () => {
+  const content = textarea.value.trim();
+  if (!content && !recordedBlob) return;
+
+  sendBtn.disabled = true;
+  sendBtn.innerHTML = `${SEND_SVG} 보내는 중...`;
+
+  let audioUrl = null;
+
+  if (recordedBlob) {
+    const ext  = recordedBlob.type.includes('webm') ? 'webm' : 'ogg';
+    const file = new File([recordedBlob], `recording.${ext}`, { type: recordedBlob.type });
+    const upRes = await feedbacksApi.uploadAudio(movieId, file);
+
+    if (upRes.success) {
+      audioUrl = upRes.data.audio_url;
+    } else {
+      const code = upRes.error?.code;
+      const msg = code === 'AUDIO_TOO_LARGE'
+        ? '음성 파일이 너무 커요 (최대 10MB). 더 짧게 녹음해 주세요.'
+        : code === 'UNSUPPORTED_AUDIO_FORMAT'
+        ? '지원하지 않는 오디오 형식이에요.'
+        : '음성 업로드에 실패했어요. 다시 시도해 주세요.';
+      showToast(msg);
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = `${SEND_SVG} 편지 보내기`;
+      return;
+    }
+  }
+
+  const sr = await moviesApi.addFeedback(movieId, {
+    content:   content || null,
+    audio_url: audioUrl,
+  });
+
+  if (sr.success) {
+    textarea.value = ''; charCount.textContent = '0';
+    if (recordedBlob) { URL.revokeObjectURL(audioPreviewEl.src); recordedBlob = null; }
+    showRecUI('idle');
+    updateSendable();
+    fbPage = 1;
+    await loadFeedbacks(1, false);
+  } else {
+    const code = sr.error?.code;
+    showToast(code === 'EMPTY_CONTENT' ? '내용을 입력해 주세요.' : '전송 중 문제가 생겼어요.');
+    sendBtn.disabled = false;
+  }
+
+  sendBtn.innerHTML = `${SEND_SVG} 편지 보내기`;
+});
+</script>
+
+</body>
+</html>

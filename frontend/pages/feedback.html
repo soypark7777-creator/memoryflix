@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MemoryFlix · 가족 편지</title>
+<link rel="stylesheet" href="../styles/design-tokens.css">
+<style>
+/* ─── NAV ─── */
+.nav {
+  position: sticky; top: 0; z-index: var(--z-nav);
+  padding: var(--space-5) var(--container-padding);
+  display: flex; justify-content: space-between; align-items: center;
+  background: rgba(10,7,5,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(61,52,43,0.35);
+}
+.nav-logo {
+  font-family: var(--font-display-en); font-size: 19px;
+  font-weight: var(--weight-medium); letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--text-primary); text-decoration: none;
+  display: flex; align-items: center; gap: var(--space-3);
+}
+.nav-logo .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-wine); box-shadow: 0 0 8px var(--accent-wine-glow);
+}
+.nav-home {
+  font-family: var(--font-display-kr); font-size: var(--text-small);
+  color: var(--text-secondary); text-decoration: none;
+  transition: color var(--duration-fast);
+}
+.nav-home:hover { color: var(--accent-gold); }
+
+/* ─── PAGE ─── */
+.page {
+  max-width: 720px; margin: 0 auto;
+  padding: var(--space-12) var(--container-padding) var(--space-20);
+}
+
+/* ─── HEADER ─── */
+.page-header {
+  margin-bottom: var(--space-10);
+  opacity: 0; animation: fadeUp .8s var(--ease-cinema) .1s forwards;
+}
+.page-eyebrow {
+  font-family: var(--font-display-en); font-style: italic; font-size: 11px;
+  letter-spacing: var(--tracking-widest); color: var(--accent-gold);
+  text-transform: uppercase; margin-bottom: var(--space-3);
+}
+.page-title {
+  font-family: var(--font-display-kr); font-weight: var(--weight-thin);
+  font-size: clamp(26px, 4vw, 40px); color: var(--text-primary);
+  letter-spacing: -0.01em; margin-bottom: var(--space-3);
+}
+.page-subtitle {
+  font-family: var(--font-batang); font-size: var(--text-body);
+  color: var(--text-muted); line-height: var(--leading-relaxed);
+}
+
+/* ─── FILTER BAR ─── */
+.filter-bar {
+  display: flex; gap: var(--space-3); flex-wrap: wrap;
+  margin-bottom: var(--space-8);
+  opacity: 0; animation: fadeUp .7s var(--ease-cinema) .2s forwards;
+}
+.filter-chip {
+  padding: var(--space-2) var(--space-5);
+  border-radius: 20px; border: 1px solid rgba(61,52,43,0.6);
+  background: transparent; color: var(--text-muted);
+  font-family: var(--font-display-kr); font-size: 13px; cursor: pointer;
+  transition: all var(--duration-fast);
+}
+.filter-chip:hover, .filter-chip.active {
+  border-color: var(--accent-gold); color: var(--accent-gold);
+  background: rgba(212,165,116,0.06);
+}
+
+/* ─── TIMELINE ─── */
+.timeline {
+  position: relative;
+  opacity: 0; animation: fadeUp .8s var(--ease-cinema) .3s forwards;
+}
+.timeline::before {
+  content: '';
+  position: absolute; left: 19px; top: 0; bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom,
+    transparent 0%,
+    rgba(61,52,43,0.5) 8%,
+    rgba(61,52,43,0.5) 92%,
+    transparent 100%
+  );
+}
+
+/* ─── FEEDBACK CARD ─── */
+.feedback-item {
+  display: flex; gap: var(--space-5);
+  padding: 0 0 var(--space-7);
+  position: relative;
+}
+
+/* 타임라인 점 */
+.timeline-dot {
+  position: relative; flex-shrink: 0;
+  width: 38px; height: 38px;
+  display: flex; align-items: center; justify-content: center;
+}
+.timeline-dot-inner {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent-wine);
+  box-shadow: 0 0 0 3px rgba(185,28,60,0.15);
+  position: relative; z-index: 1;
+}
+
+/* 편지지 카드 */
+.letter-card {
+  flex: 1; min-width: 0;
+  background: var(--bg-elevated);
+  border: 1px solid rgba(61,52,43,0.4);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: border-color var(--duration-base);
+}
+.letter-card:hover { border-color: rgba(212,165,116,0.2); }
+
+/* 카드 헤더 — 영화 썸네일 + 정보 */
+.letter-card-header {
+  display: flex; gap: var(--space-4); align-items: center;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid rgba(61,52,43,0.35);
+  background: rgba(255,255,255,0.015);
+  text-decoration: none; cursor: pointer;
+  transition: background var(--duration-fast);
+}
+.letter-card-header:hover { background: rgba(255,255,255,0.03); }
+
+.movie-thumb {
+  width: 52px; height: 34px; border-radius: 3px;
+  object-fit: cover; flex-shrink: 0;
+  background: var(--bg-mist); display: flex; align-items: center;
+  justify-content: center; font-size: 18px; color: rgba(212,165,116,0.3);
+}
+.movie-info { flex: 1; min-width: 0; }
+.movie-name {
+  font-family: var(--font-display-kr); font-size: 13px;
+  color: var(--text-secondary); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;
+}
+.movie-date {
+  font-family: var(--font-mono); font-size: 10px; color: var(--text-whisper);
+}
+.movie-link-icon {
+  color: var(--text-whisper); flex-shrink: 0;
+}
+
+/* 편지지 본문 — 원고지 라인 */
+.letter-body {
+  padding: var(--space-5) var(--space-6);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    rgba(212,165,116,0.05) 31px,
+    rgba(212,165,116,0.05) 32px
+  );
+}
+.letter-author {
+  font-family: var(--font-batang); font-size: 12px;
+  color: var(--text-whisper); margin-bottom: var(--space-3);
+  letter-spacing: 0.04em;
+}
+.letter-content {
+  font-family: var(--font-batang); font-size: var(--text-body);
+  color: var(--text-primary); line-height: var(--leading-relaxed);
+  word-break: keep-all; white-space: pre-line;
+}
+
+/* 카드 푸터 */
+.letter-footer {
+  display: flex; justify-content: flex-end;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid rgba(61,52,43,0.2);
+}
+.letter-time {
+  font-family: var(--font-mono); font-size: 10px; color: var(--text-whisper);
+}
+
+/* ─── 날짜 구분선 ─── */
+.date-divider {
+  display: flex; align-items: center; gap: var(--space-4);
+  margin-bottom: var(--space-5); padding-left: 50px;
+}
+.date-divider-text {
+  font-family: var(--font-display-en); font-style: italic;
+  font-size: 11px; letter-spacing: .12em; color: var(--text-whisper);
+  white-space: nowrap; text-transform: uppercase;
+}
+.date-divider-line {
+  flex: 1; height: 1px; background: rgba(61,52,43,0.3);
+}
+
+/* ─── SKELETON ─── */
+.skeleton-item {
+  display: flex; gap: var(--space-5); padding: 0 0 var(--space-7);
+}
+.skel-dot {
+  width: 38px; height: 38px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.skel-dot::after {
+  content: ''; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--bg-mist);
+}
+.skel-card {
+  flex: 1; border-radius: var(--radius-md);
+  background: var(--bg-elevated); overflow: hidden;
+}
+.skel-line {
+  background: var(--bg-mist);
+  border-radius: 3px;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0%, 100% { opacity: 0.4; }
+  50%       { opacity: 0.8; }
+}
+
+/* ─── 빈 상태 ─── */
+.empty-state {
+  display: none; text-align: center;
+  padding: var(--space-16) var(--space-8);
+}
+.empty-state.visible { display: block; }
+.empty-icon { font-size: 40px; color: rgba(212,165,116,0.2); margin-bottom: var(--space-4); }
+.empty-title {
+  font-family: var(--font-display-kr); font-weight: var(--weight-light);
+  font-size: 20px; color: var(--text-secondary); margin-bottom: var(--space-3);
+}
+.empty-sub {
+  font-family: var(--font-batang); font-size: var(--text-small);
+  color: var(--text-muted); line-height: var(--leading-relaxed);
+}
+.btn-watch {
+  display: inline-block; margin-top: var(--space-6);
+  padding: var(--space-3) var(--space-7); background: var(--accent-wine);
+  border-radius: var(--radius-sm); color: var(--text-primary);
+  font-family: var(--font-display-kr); font-size: 14px; text-decoration: none;
+  transition: background var(--duration-fast);
+}
+.btn-watch:hover { background: var(--accent-wine-glow); }
+
+/* ─── 더 보기 ─── */
+.load-more-wrap {
+  text-align: center; padding: var(--space-8) 0;
+}
+.btn-load-more {
+  padding: var(--space-3) var(--space-8);
+  border: 1px solid rgba(61,52,43,0.5); border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-muted);
+  font-family: var(--font-display-kr); font-size: 14px; cursor: pointer;
+  transition: all var(--duration-fast);
+}
+.btn-load-more:hover { border-color: var(--accent-gold); color: var(--accent-gold); }
+.btn-load-more:disabled { opacity: 0.3; cursor: default; }
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 600px) {
+  .page { padding: var(--space-8) var(--space-4) var(--space-14); }
+  .timeline::before { left: 15px; }
+  .timeline-dot { width: 30px; }
+  .letter-body { padding: var(--space-4); }
+  .date-divider { padding-left: 38px; }
+}
+
+/* ─── REDUCED MOTION ─── */
+@media (prefers-reduced-motion: reduce) {
+  .skel-line { animation: none; }
+  * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="home.html" class="nav-logo">
+    <span class="dot"></span>
+    MemoryFlix
+  </a>
+  <a href="home.html" class="nav-home">홈으로</a>
+</nav>
+
+<main class="page">
+
+  <!-- 헤더 -->
+  <div class="page-header">
+    <p class="page-eyebrow">Family Letters</p>
+    <h1 class="page-title">가족 편지 모아보기</h1>
+    <p class="page-subtitle">우리 가족이 영화를 보고 남긴 마음들을 모았어요.</p>
+  </div>
+
+  <!-- 필터 -->
+  <div class="filter-bar" id="filterBar">
+    <button class="filter-chip active" data-filter="all">전체</button>
+    <!-- 멤버별 필터는 데이터 로드 후 동적 추가 -->
+  </div>
+
+  <!-- 타임라인 -->
+  <div class="timeline" id="timeline"></div>
+
+  <!-- 빈 상태 -->
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">✉</div>
+    <h2 class="empty-title">아직 편지가 없어요</h2>
+    <p class="empty-sub">
+      가족이 영화를 보고 남긴 편지가 여기 모여요.<br>
+      영화를 보고 마음을 전해보세요.
+    </p>
+    <a href="home.html" class="btn-watch">영화 보러 가기</a>
+  </div>
+
+  <!-- 더 보기 -->
+  <div class="load-more-wrap" id="loadMoreWrap" style="display:none;">
+    <button class="btn-load-more" id="btnLoadMore">더 보기</button>
+  </div>
+
+</main>
+
+<script type="module">
+import { feedbacks as feedbacksApi, members as membersApi } from '../scripts/api.js';
+import { requireAuth, getCurrentMember, applyLargeTextMode } from '../scripts/auth.js';
+
+// ─────────────────────────────────────────────
+// 가드
+// ─────────────────────────────────────────────
+await requireAuth();
+applyLargeTextMode();
+
+const currentMember = getCurrentMember();
+
+// ─────────────────────────────────────────────
+// 상태
+// ─────────────────────────────────────────────
+let allItems  = [];
+let page      = 1;
+const pageSize = 20;
+let hasMore   = false;
+let activeFilter = 'all';
+let memberMap = {};
+
+// ─────────────────────────────────────────────
+// 로드
+// ─────────────────────────────────────────────
+async function loadFeedbacks(resetPage = false) {
+  if (resetPage) { page = 1; allItems = []; }
+
+  showSkeleton(resetPage);
+
+  try {
+    const [feedRes, membersRes] = await Promise.all([
+      feedbacksApi.family({ page, size: pageSize }),
+      resetPage ? membersApi.list() : Promise.resolve(null),
+    ]);
+
+    if (membersRes) {
+      const mList = membersRes.data?.items ?? membersRes.data ?? [];
+      mList.forEach(m => { memberMap[m.id] = m; });
+      buildMemberFilters(mList);
+    }
+
+    const data = feedRes.data;
+    const items = data.items ?? [];
+    hasMore = data.has_next ?? (items.length === pageSize);
+
+    allItems = resetPage ? items : [...allItems, ...items];
+    page++;
+
+    renderTimeline();
+    document.getElementById('loadMoreWrap').style.display =
+      hasMore ? 'block' : 'none';
+
+  } catch (err) {
+    console.error(err);
+    if (allItems.length === 0) showEmpty();
+  } finally {
+    clearSkeleton();
+  }
+}
+
+// ─────────────────────────────────────────────
+// 멤버 필터 생성
+// ─────────────────────────────────────────────
+function buildMemberFilters(members) {
+  const bar = document.getElementById('filterBar');
+  // 기존 칩만 남기고 멤버 칩 추가
+  members.forEach(m => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-chip';
+    btn.dataset.filter = String(m.id);
+    btn.textContent = `${m.display_name} (${m.role ?? ''})`;
+    bar.appendChild(btn);
+  });
+
+  bar.addEventListener('click', (e) => {
+    const chip = e.target.closest('.filter-chip');
+    if (!chip) return;
+    bar.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    activeFilter = chip.dataset.filter;
+    renderTimeline();
+  });
+}
+
+// ─────────────────────────────────────────────
+// 렌더
+// ─────────────────────────────────────────────
+function renderTimeline() {
+  const container = document.getElementById('timeline');
+  const emptyEl   = document.getElementById('emptyState');
+
+  const filtered = activeFilter === 'all'
+    ? allItems
+    : allItems.filter(f => String(f.member?.id) === activeFilter);
+
+  if (filtered.length === 0) {
+    container.innerHTML = '';
+    emptyEl.classList.add('visible');
+    return;
+  }
+  emptyEl.classList.remove('visible');
+
+  // 날짜별 그룹
+  const groups = groupByDate(filtered);
+  let html = '';
+
+  for (const [dateLabel, items] of Object.entries(groups)) {
+    html += `
+      <div class="date-divider">
+        <span class="date-divider-text">${dateLabel}</span>
+        <div class="date-divider-line"></div>
+      </div>
+    `;
+    items.forEach((fb, idx) => {
+      html += renderFeedbackCard(fb, idx);
+    });
+  }
+
+  container.innerHTML = html;
+}
+
+function renderFeedbackCard(fb, colorIdx) {
+  const member   = fb.member ?? {};
+  const movie    = fb.movie  ?? {};
+  const roleStr  = member.role ? ` (${member.role})` : '';
+  const timeStr  = formatRelativeTime(fb.created_at);
+  const movieYear = movie.event_date
+    ? new Date(movie.event_date).getFullYear() + '년'
+    : '';
+  const thumbTag = movie.poster_url
+    ? `<img class="movie-thumb" src="${movie.poster_url}" alt="${movie.title ?? ''}"
+         loading="lazy" onerror="this.textContent='◈';this.style.fontSize='18px';">`
+    : `<div class="movie-thumb">◈</div>`;
+
+  const isMe = currentMember && String(member.id) === String(currentMember.id);
+  const dotColors = [
+    'var(--accent-wine)', '#6B6B9A', '#4A7B5F', '#8A6A3A',
+    '#6A4A7A', '#4A6A8A'
+  ];
+  const dotColor = dotColors[colorIdx % dotColors.length];
+
+  return `
+    <div class="feedback-item" data-id="${fb.id}">
+      <div class="timeline-dot">
+        <div class="timeline-dot-inner" style="background:${dotColor};box-shadow:0 0 0 3px ${dotColor}22;"></div>
+      </div>
+      <div class="letter-card">
+        <a class="letter-card-header"
+           href="movie-detail.html?id=${movie.id ?? ''}"
+           aria-label="${movie.title ?? '영화 보러가기'}">
+          ${thumbTag}
+          <div class="movie-info">
+            <div class="movie-name">${movie.title ?? '영화 제목 없음'}</div>
+            <div class="movie-date">${movieYear}</div>
+          </div>
+          <svg class="movie-link-icon" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.5" width="14" height="14">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </a>
+        <div class="letter-body">
+          <div class="letter-author">From. ${member.display_name ?? '가족'}${roleStr}</div>
+          ${fb.content ? `<p class="letter-content">${escapeHtml(fb.content)}</p>` : ''}
+          ${fb.audio_url ? `
+            <div style="margin-top:var(--space-3);">
+              <audio controls src="${fb.audio_url}" preload="none"
+                style="height:28px;width:100%;border-radius:4px;"></audio>
+            </div>` : ''}
+        </div>
+        <div class="letter-footer">
+          <span class="letter-time">${timeStr}${isMe ? ' · 나' : ''}</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ─────────────────────────────────────────────
+// 날짜 그룹
+// ─────────────────────────────────────────────
+function groupByDate(items) {
+  const groups = {};
+  for (const item of items) {
+    const d = new Date(item.created_at);
+    const key = `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(item);
+  }
+  return groups;
+}
+
+// ─────────────────────────────────────────────
+// 스켈레톤
+// ─────────────────────────────────────────────
+function showSkeleton(reset) {
+  if (!reset) return;
+  const container = document.getElementById('timeline');
+  container.innerHTML = Array.from({ length: 4 }, () => `
+    <div class="skeleton-item">
+      <div class="skel-dot"></div>
+      <div class="skel-card" style="height:140px;">
+        <div style="padding:12px 14px; border-bottom:1px solid rgba(61,52,43,0.3);">
+          <div class="skel-line" style="height:12px;width:60%;"></div>
+        </div>
+        <div style="padding:16px 18px; display:flex; flex-direction:column; gap:8px;">
+          <div class="skel-line" style="height:11px;width:90%;"></div>
+          <div class="skel-line" style="height:11px;width:75%;"></div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function clearSkeleton() {
+  // renderTimeline() 이 이미 교체하므로 별도 처리 불필요
+}
+
+function showEmpty() {
+  document.getElementById('timeline').innerHTML = '';
+  document.getElementById('emptyState').classList.add('visible');
+}
+
+// ─────────────────────────────────────────────
+// 더 보기
+// ─────────────────────────────────────────────
+document.getElementById('btnLoadMore').addEventListener('click', () => {
+  loadFeedbacks(false);
+});
+
+// ─────────────────────────────────────────────
+// 유틸
+// ─────────────────────────────────────────────
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function formatRelativeTime(iso) {
+  if (!iso) return '';
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60_000);
+  if (m < 1)   return '방금 전';
+  if (m < 60)  return `${m}분 전`;
+  const h = Math.floor(m / 60);
+  if (h < 24)  return `${h}시간 전`;
+  const d = Math.floor(h / 24);
+  if (d < 30)  return `${d}일 전`;
+  const mo = Math.floor(d / 30);
+  if (mo < 12) return `${mo}달 전`;
+  return `${Math.floor(mo / 12)}년 전`;
+}
+
+// ─────────────────────────────────────────────
+// 시작
+// ─────────────────────────────────────────────
+loadFeedbacks(true);
+</script>
+
+</body>
+</html>

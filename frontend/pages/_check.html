@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MemoryFlix — 연동 체크</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Courier New', monospace;
+  background: #0A0705;
+  color: #F5E9D8;
+  padding: 32px 24px 80px;
+  min-height: 100vh;
+}
+h1 {
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: .15em;
+  color: #D4A574;
+  margin-bottom: 8px;
+}
+.subtitle { font-size: 11px; color: #6B5C4E; margin-bottom: 32px; }
+.auth-bar {
+  display: flex; gap: 8px; align-items: flex-end;
+  margin-bottom: 28px; flex-wrap: wrap;
+}
+.auth-bar label { font-size: 11px; color: #8C7B6E; display: block; margin-bottom: 4px; }
+.auth-bar input {
+  background: #1A1410; border: 1px solid #3D342B;
+  color: #F5E9D8; padding: 6px 10px; font-family: inherit;
+  font-size: 12px; border-radius: 4px; width: 240px;
+}
+.auth-bar input:focus { outline: none; border-color: #D4A574; }
+.btn {
+  padding: 7px 16px; border: none; border-radius: 4px;
+  font-family: inherit; font-size: 12px; cursor: pointer;
+  transition: background .15s;
+}
+.btn-run { background: #B91C3C; color: #F5E9D8; }
+.btn-run:hover { background: #d4213f; }
+.btn-run:disabled { background: #5C2030; color: #8C5060; cursor: not-allowed; }
+.btn-token { background: #2A211A; color: #D4A574; border: 1px solid #3D342B; }
+.btn-token:hover { border-color: #D4A574; }
+
+.section {
+  margin-bottom: 28px;
+  border: 1px solid #1E1812;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.section-header {
+  background: #120E0A;
+  padding: 10px 16px;
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #D4A574;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.section-count { font-size: 10px; color: #6B5C4E; }
+.row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 16px; border-top: 1px solid #1A1410;
+  font-size: 12px; line-height: 1.5;
+}
+.row:first-of-type { border-top: none; }
+.icon { flex-shrink: 0; width: 14px; text-align: center; margin-top: 1px; }
+.icon.pass  { color: #4ADE80; }
+.icon.fail  { color: #F87171; }
+.icon.warn  { color: #FBBF24; }
+.icon.run   { color: #6B5C4E; }
+.label { flex: 1; color: #C4AE9C; }
+.detail { font-size: 10px; color: #6B5C4E; margin-top: 2px; }
+.code { font-size: 10px; color: #8C7B6E; background: #120E0A; padding: 1px 5px; border-radius: 3px; }
+.status { flex-shrink: 0; font-size: 11px; color: #6B5C4E; }
+.status.pass { color: #4ADE80; }
+.status.fail { color: #F87171; }
+.status.warn { color: #FBBF24; }
+
+#summary {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: #120E0A; border-top: 1px solid #1E1812;
+  padding: 10px 24px; display: flex; gap: 24px; align-items: center;
+  font-size: 12px;
+}
+#summary .sum-pass { color: #4ADE80; }
+#summary .sum-fail { color: #F87171; }
+#summary .sum-warn { color: #FBBF24; }
+#summary .sum-label { color: #6B5C4E; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<h1>◈ MEMORYFLIX — 연동 체크</h1>
+<p class="subtitle">브라우저에서 실제 API를 호출하여 프론트-백엔드 연동 상태를 확인합니다.</p>
+
+<div class="auth-bar">
+  <div>
+    <label>이메일</label>
+    <input type="email" id="inEmail" placeholder="test@example.com" />
+  </div>
+  <div>
+    <label>비밀번호</label>
+    <input type="password" id="inPass" placeholder="••••••••" />
+  </div>
+  <div>
+    <button class="btn btn-run" id="btnLogin">로그인 후 체크 실행</button>
+    <button class="btn btn-token" id="btnUseToken" title="localStorage에 저장된 토큰으로 실행">저장된 토큰 사용</button>
+  </div>
+</div>
+
+<div id="results"></div>
+
+<div id="summary">
+  <span class="sum-label">결과 —</span>
+  <span class="sum-pass" id="sumPass">통과 0</span>
+  <span class="sum-fail" id="sumFail">실패 0</span>
+  <span class="sum-warn" id="sumWarn">경고 0</span>
+  <span class="sum-label" id="sumMsg">로그인 후 체크를 실행하세요</span>
+</div>
+
+<script type="module">
+const API = 'http://localhost:8000/api';
+
+// ─── 상태 카운터 ─────────────────────────────────
+let counts = { pass: 0, fail: 0, warn: 0 };
+function updateSummary() {
+  document.getElementById('sumPass').textContent = `통과 ${counts.pass}`;
+  document.getElementById('sumFail').textContent = `실패 ${counts.fail}`;
+  document.getElementById('sumWarn').textContent = `경고 ${counts.warn}`;
+  const total = counts.pass + counts.fail + counts.warn;
+  if (total > 0) {
+    document.getElementById('sumMsg').textContent =
+      counts.fail === 0 ? (counts.warn === 0 ? '✓ 모두 통과' : '! 경고 확인 필요') : '✗ 실패 항목 확인 필요';
+  }
+}
+
+// ─── 섹션 + 로우 헬퍼 ───────────────────────────
+function makeSection(id, title) {
+  const sec = document.createElement('div');
+  sec.className = 'section';
+  sec.innerHTML = `
+    <div class="section-header">
+      <span>${title}</span>
+      <span class="section-count" id="${id}-count"></span>
+    </div>`;
+  document.getElementById('results').appendChild(sec);
+  return sec;
+}
+
+function addRow(section, status, label, detail = '', code = '') {
+  counts[status]++;
+  updateSummary();
+  const icon = { pass: '✓', fail: '✗', warn: '!' }[status];
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `
+    <div class="icon ${status}">${icon}</div>
+    <div style="flex:1">
+      <div class="label">${label}</div>
+      ${detail ? `<div class="detail">${detail}</div>` : ''}
+    </div>
+    ${code ? `<div class="status ${status}">${code}</div>` : ''}`;
+  section.appendChild(row);
+}
+
+function addPending(section, label) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `
+    <div class="icon run">…</div>
+    <div class="label">${label}</div>`;
+  section.appendChild(row);
+  return row;
+}
+
+// ─── API 헬퍼 ────────────────────────────────────
+async function api(method, path, body, token) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  try {
+    const res = await fetch(`${API}${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    let json = null;
+    try { json = await res.json(); } catch {}
+    return { status: res.status, json, ok: res.ok };
+  } catch (e) {
+    return { status: 0, json: null, ok: false, error: e.message };
+  }
+}
+
+// ─── 체크 실행 ───────────────────────────────────
+async function runChecks(token) {
+  document.getElementById('results').innerHTML = '';
+  counts = { pass: 0, fail: 0, warn: 0 };
+  updateSummary();
+
+  // ── 1. 인증 확인 ──────────────────────────────
+  {
+    const sec = makeSection('auth', '1. 인증 상태');
+    const me = await api('GET', '/members/me', null, token);
+    if (me.ok && me.json?.success) {
+      const m = me.json.data;
+      addRow(sec, 'pass', `로그인 확인: ${m.display_name ?? m.email}`, `가족 ID: ${m.family_id}`);
+    } else {
+      addRow(sec, 'fail', '로그인 실패 또는 토큰 만료', `status: ${me.status}`);
+      addRow(sec, 'warn', '이후 체크는 인증 오류로 실패할 수 있습니다.');
+    }
+  }
+
+  // ── 2. 홈 API ─────────────────────────────────
+  {
+    const sec = makeSection('home', '2. 홈 API (GET /movies/home)');
+    const r = await api('GET', '/movies/home', null, token);
+    if (r.ok && r.json?.success) {
+      const sections = r.json.data?.sections ?? r.json.data ?? [];
+      addRow(sec, 'pass', '홈 API 응답 성공', `섹션 수: ${sections.length}개`);
+      const resumeSection = sections.find(s => s.key === 'resume' || s.key === 'continue_watching');
+      if (resumeSection) {
+        addRow(sec, 'pass', `이어보기 섹션 존재`, `key: "${resumeSection.key}", 영화 수: ${resumeSection.movies?.length ?? 0}`);
+        const hasProgress = resumeSection.movies?.some(m => m.progress_sec != null);
+        if (hasProgress) addRow(sec, 'pass', 'resume 영화에 progress_sec 포함');
+        else             addRow(sec, 'warn', 'resume 영화에 progress_sec 없음 (이어보기 진행 바 표시 안 됨)');
+      } else {
+        addRow(sec, 'warn', 'resume 섹션 없음 — 이어보기 섹션이 home API에 포함되지 않음');
+      }
+    } else {
+      addRow(sec, 'fail', '홈 API 실패', `status: ${r.status}`);
+    }
+  }
+
+  // ── 3. 영화 관련 API ──────────────────────────
+  {
+    const sec = makeSection('movies', '3. 영화 API');
+    // 목록 가져오기
+    const list = await api('GET', '/movies?page=1&size=5', null, token);
+    let movieId = null;
+    if (list.ok && list.json?.success) {
+      movieId = list.json.data?.items?.[0]?.id ?? list.json.data?.[0]?.id;
+      addRow(sec, 'pass', 'GET /movies 응답 성공', movieId ? `첫 번째 영화 ID: ${movieId}` : '영화 없음');
+    } else {
+      addRow(sec, 'warn', 'GET /movies 실패 또는 영화 없음', `status: ${list.status}`);
+    }
+
+    if (movieId) {
+      const det = await api('GET', `/movies/${movieId}`, null, token);
+      if (det.ok && det.json?.success) addRow(sec, 'pass', `GET /movies/${movieId} 상세 조회 성공`);
+      else                             addRow(sec, 'fail', `GET /movies/${movieId} 상세 조회 실패`, `status: ${det.status}`);
+
+      const rel = await api('GET', `/movies/${movieId}/related`, null, token);
+      if (rel.ok && rel.json?.success) {
+        addRow(sec, 'pass', `GET /movies/${movieId}/related 성공`, `관련 영화: ${rel.json.data?.items?.length ?? '?'}개`);
+      } else if (rel.status === 404) {
+        addRow(sec, 'fail', `GET /movies/${movieId}/related 엔드포인트 없음 (404)`, 'Codex 작업 필요');
+      } else {
+        addRow(sec, 'warn', `GET /movies/${movieId}/related`, `status: ${rel.status}`);
+      }
+    }
+
+    const hist = await api('GET', '/movies/history?page=1&size=8', null, token);
+    if (hist.ok && hist.json?.success) {
+      addRow(sec, 'pass', 'GET /movies/history 성공', `기록 수: ${hist.json.data?.items?.length ?? '?'}개`);
+    } else if (hist.status === 404) {
+      addRow(sec, 'fail', 'GET /movies/history 엔드포인트 없음 (404)', 'Codex 작업 필요');
+    } else {
+      addRow(sec, 'warn', 'GET /movies/history', `status: ${hist.status}`);
+    }
+  }
+
+  // ── 4. 미디어 / 사진관 ────────────────────────
+  {
+    const sec = makeSection('media', '4. 미디어 라이브러리 API');
+    const lib = await api('GET', '/media/library?page=1&size=5', null, token);
+    if (lib.ok && lib.json?.success) {
+      addRow(sec, 'pass', 'GET /media/library 성공', `파일 수: ${lib.json.data?.items?.length ?? '?'}개`);
+      const mediaId = lib.json.data?.items?.[0]?.id;
+      if (mediaId) {
+        // PATCH 확인 (변경하지 않는 값으로 테스트)
+        const patch = await api('PATCH', `/media/${mediaId}`, { taken_at: null }, token);
+        if (patch.ok || patch.status === 200 || patch.status === 422) {
+          addRow(sec, 'pass', `PATCH /media/${mediaId} 엔드포인트 존재`, `status: ${patch.status}`);
+        } else if (patch.status === 404) {
+          addRow(sec, 'fail', `PATCH /media/${mediaId} 없음 (404)`, 'Codex 작업 필요');
+        } else {
+          addRow(sec, 'warn', `PATCH /media/${mediaId}`, `status: ${patch.status}`);
+        }
+      } else {
+        addRow(sec, 'warn', '라이브러리가 비어있어 PATCH/DELETE 확인 불가');
+      }
+    } else if (lib.status === 404) {
+      addRow(sec, 'fail', 'GET /media/library 없음 (404)', 'Codex 작업 필요');
+    } else {
+      addRow(sec, 'warn', 'GET /media/library', `status: ${lib.status}`);
+    }
+  }
+
+  // ── 5. Grok 생성 API ──────────────────────────
+  {
+    const sec = makeSection('grok', '5. Grok AI 생성 API');
+    const jobs = await api('GET', '/grok/jobs?page=1&size=5', null, token);
+    if (jobs.ok && jobs.json?.success) {
+      addRow(sec, 'pass', 'GET /grok/jobs 성공', `Job 수: ${jobs.json.data?.items?.length ?? '?'}개`);
+      const latestJob = jobs.json.data?.items?.[0];
+      if (latestJob) {
+        addRow(sec, 'pass', `최근 Job: id=${latestJob.job_id}, status=${latestJob.status}, progress=${latestJob.progress_percent}%`);
+        if (latestJob.status === 'completed' && latestJob.result_movie_id) {
+          addRow(sec, 'pass', `완료된 Job 존재 — result_movie_id: ${latestJob.result_movie_id}`);
+        }
+      } else {
+        addRow(sec, 'warn', 'Grok Job 없음 — generate.html에서 생성 요청 필요');
+      }
+    } else if (jobs.status === 404) {
+      addRow(sec, 'fail', 'GET /grok/jobs 없음 (404)', 'Codex 작업 필요');
+    } else {
+      addRow(sec, 'warn', 'GET /grok/jobs', `status: ${jobs.status}`);
+    }
+
+    // generate 엔드포인트 존재 확인 (실제 생성하지 않고 422/400으로 확인)
+    const genProbe = await api('POST', '/grok/generate', {}, token);
+    if (genProbe.status === 422 || genProbe.status === 400) {
+      addRow(sec, 'pass', 'POST /grok/generate 엔드포인트 존재 확인', `status: ${genProbe.status} (validation)`);
+    } else if (genProbe.status === 202 || genProbe.ok) {
+      addRow(sec, 'pass', 'POST /grok/generate 응답 성공');
+    } else if (genProbe.status === 404) {
+      addRow(sec, 'fail', 'POST /grok/generate 없음 (404)', 'Codex 작업 필요');
+    } else {
+      addRow(sec, 'warn', 'POST /grok/generate', `status: ${genProbe.status}`);
+    }
+  }
+
+  // ── 6. 피드백 API ─────────────────────────────
+  {
+    const sec = makeSection('feedback', '6. 피드백 API');
+    // 영화 ID 1로 테스트 (없으면 warn)
+    const fbList = await api('GET', '/movies/1/feedbacks?page=1&size=5', null, token);
+    if (fbList.ok && fbList.json?.success) {
+      addRow(sec, 'pass', 'GET /movies/1/feedbacks 페이지네이션 성공',
+        `items: ${fbList.json.data?.items?.length ?? '?'}, has_next: ${fbList.json.data?.has_next}`);
+    } else if (fbList.status === 404) {
+      addRow(sec, 'warn', '영화 ID 1 없음 — 피드백 확인 불가');
+    } else {
+      addRow(sec, 'warn', 'GET /movies/1/feedbacks', `status: ${fbList.status}`);
+    }
+
+    // 음성 피드백 엔드포인트 존재 확인 (빈 body → 422)
+    const audioProbe = await api('POST', '/movies/1/feedbacks/audio', null, token);
+    if (audioProbe.status === 422 || audioProbe.status === 400) {
+      addRow(sec, 'pass', 'POST /movies/1/feedbacks/audio 엔드포인트 존재', `status: ${audioProbe.status} (validation)`);
+    } else if (audioProbe.status === 404) {
+      addRow(sec, 'fail', 'POST /movies/1/feedbacks/audio 없음 (404)', 'Codex 작업 필요');
+    } else {
+      addRow(sec, 'warn', 'POST /movies/1/feedbacks/audio', `status: ${audioProbe.status}`);
+    }
+  }
+
+  // ── 7. 로컬스토리지 토큰 상태 ─────────────────
+  {
+    const sec = makeSection('local', '7. 브라우저 로컬스토리지 상태');
+    const at = localStorage.getItem('access_token');
+    const rt = localStorage.getItem('refresh_token');
+    if (at) addRow(sec, 'pass', 'access_token 저장됨', `${at.substring(0, 20)}…`);
+    else    addRow(sec, 'warn', 'access_token 없음 — 로그인 필요');
+    if (rt) addRow(sec, 'pass', 'refresh_token 저장됨');
+    else    addRow(sec, 'warn', 'refresh_token 없음');
+  }
+}
+
+// ─── 로그인 버튼 ─────────────────────────────────
+document.getElementById('btnLogin').addEventListener('click', async () => {
+  const email = document.getElementById('inEmail').value.trim();
+  const pass  = document.getElementById('inPass').value;
+  if (!email || !pass) {
+    alert('이메일과 비밀번호를 입력해주세요.');
+    return;
+  }
+  const btn = document.getElementById('btnLogin');
+  btn.disabled = true; btn.textContent = '로그인 중…';
+  const r = await api('POST', '/auth/login', { email, password: pass });
+  if (r.ok && r.json?.success) {
+    const token = r.json.data?.access_token;
+    localStorage.setItem('access_token', token);
+    localStorage.setItem('refresh_token', r.json.data?.refresh_token ?? '');
+    await runChecks(token);
+  } else {
+    alert(`로그인 실패: ${r.json?.error?.message ?? r.status}`);
+  }
+  btn.disabled = false; btn.textContent = '로그인 후 체크 실행';
+});
+
+// ─── 저장된 토큰 사용 버튼 ───────────────────────
+document.getElementById('btnUseToken').addEventListener('click', async () => {
+  const token = localStorage.getItem('access_token');
+  if (!token) {
+    alert('저장된 토큰이 없습니다. 먼저 로그인해주세요.');
+    return;
+  }
+  await runChecks(token);
+});
+
+// ─── 토큰이 있으면 자동 실행 ─────────────────────
+const existingToken = localStorage.getItem('access_token');
+if (existingToken) runChecks(existingToken);
+</script>
+</body>
+</html>

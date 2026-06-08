@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MemoryFlix · 가족 영화관 시작하기</title>
+<link rel="stylesheet" href="../styles/design-tokens.css">
+<style>
+  .page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8);
+    background: var(--bg-deep);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .page::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(107,70,193,0.07) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .film-grain {
+    position: fixed;
+    inset: 0;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-size: 200px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--text-whisper);
+    border-radius: var(--radius-lg);
+    padding: var(--space-12) var(--space-10);
+    animation: fadeUp 0.8s var(--ease-cinema) forwards;
+    opacity: 0;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .logo {
+    text-align: center;
+    margin-bottom: var(--space-8);
+  }
+
+  .logo-main {
+    font-family: var(--font-display-en);
+    font-size: 26px;
+    font-weight: var(--weight-medium);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+  }
+
+  .logo-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-wine);
+    box-shadow: 0 0 14px var(--accent-wine-glow);
+    flex-shrink: 0;
+  }
+
+  .logo-sub {
+    font-family: var(--font-display-kr);
+    font-size: 11px;
+    font-weight: var(--weight-light);
+    letter-spacing: 0.4em;
+    color: var(--text-muted);
+    margin-top: var(--space-2);
+  }
+
+  /* 탭 (새 가족 만들기 / 초대 코드로 가입) */
+  .tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: var(--space-8);
+    border: 1px solid var(--text-whisper);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: var(--space-3) var(--space-4);
+    background: transparent;
+    border: none;
+    font-family: var(--font-display-kr);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all var(--duration-fast) var(--ease-cinema);
+    letter-spacing: 0.03em;
+  }
+
+  .tab-btn.active {
+    background: var(--accent-wine);
+    color: var(--text-primary);
+  }
+
+  .tab-btn:first-child { border-right: 1px solid var(--text-whisper); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .panel-title {
+    font-family: var(--font-display-kr);
+    font-weight: var(--weight-light);
+    font-size: clamp(18px, 2.5vw, 22px);
+    color: var(--text-primary);
+    text-align: center;
+    margin-bottom: var(--space-6);
+    letter-spacing: -0.01em;
+  }
+
+  .panel-subtitle {
+    font-family: var(--font-batang);
+    font-size: var(--text-small);
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: var(--space-7);
+    line-height: var(--leading-relaxed);
+  }
+
+  .field {
+    margin-bottom: var(--space-5);
+  }
+
+  .field label {
+    display: block;
+    font-family: var(--font-display-kr);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    color: var(--text-secondary);
+    margin-bottom: var(--space-2);
+    letter-spacing: 0.05em;
+  }
+
+  .field label .required {
+    color: var(--accent-wine-glow);
+    margin-left: 2px;
+  }
+
+  .field label .optional {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-whisper);
+    margin-left: var(--space-2);
+    letter-spacing: 0.05em;
+  }
+
+  .field input,
+  .field select {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--bg-deep);
+    border: 1px solid var(--text-whisper);
+    border-radius: var(--radius-sm);
+    padding: var(--space-4) var(--space-5);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--text-primary);
+    transition: border-color var(--duration-fast) var(--ease-cinema),
+                box-shadow var(--duration-fast) var(--ease-cinema);
+    outline: none;
+    -webkit-appearance: none;
+  }
+
+  .field input::placeholder {
+    color: var(--text-whisper);
+  }
+
+  .field input:focus,
+  .field select:focus {
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 0 3px rgba(212, 165, 116, 0.12);
+  }
+
+  .field input.error,
+  .field select.error {
+    border-color: var(--status-error);
+  }
+
+  .field-error {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--status-error);
+    margin-top: var(--space-2);
+    display: none;
+  }
+
+  .field-error.visible { display: block; }
+
+  .field-hint {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-whisper);
+    margin-top: var(--space-2);
+  }
+
+  .fields-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: var(--space-4) var(--space-6);
+    background: var(--accent-wine);
+    color: var(--text-primary);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-display-kr);
+    font-weight: var(--weight-medium);
+    font-size: var(--text-body);
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: background var(--duration-fast) var(--ease-cinema),
+                transform var(--duration-fast) var(--ease-cinema);
+    margin-top: var(--space-6);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-wine-glow);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin: var(--space-8) 0;
+  }
+
+  .divider::before,
+  .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--text-whisper);
+  }
+
+  .divider span {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-whisper);
+    letter-spacing: 0.1em;
+  }
+
+  .link-row {
+    text-align: center;
+    font-family: var(--font-batang);
+    font-size: var(--text-small);
+    color: var(--text-muted);
+  }
+
+  .link-row a {
+    color: var(--accent-gold);
+    text-decoration: none;
+    transition: color var(--duration-fast);
+  }
+
+  .link-row a:hover {
+    color: var(--accent-gold-bright);
+  }
+
+  .alert {
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-batang);
+    font-size: var(--text-small);
+    margin-bottom: var(--space-6);
+    display: none;
+  }
+
+  .alert.error {
+    background: rgba(192, 69, 69, 0.12);
+    border: 1px solid rgba(192, 69, 69, 0.3);
+    color: #e07070;
+  }
+
+  .alert.success {
+    background: rgba(127, 176, 105, 0.12);
+    border: 1px solid rgba(127, 176, 105, 0.3);
+    color: #a0c890;
+  }
+
+  .alert.visible { display: block; }
+
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(245, 233, 216, 0.3);
+    border-top-color: var(--text-primary);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: var(--space-2);
+    vertical-align: middle;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 480px) {
+    .card { padding: var(--space-8) var(--space-6); }
+    .fields-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="film-grain"></div>
+
+<main class="page">
+  <div class="card">
+    <div class="logo">
+      <div class="logo-main">
+        <span class="logo-dot"></span>
+        MemoryFlix
+      </div>
+      <div class="logo-sub">기억의 영화관</div>
+    </div>
+
+    <!-- 탭 -->
+    <div class="tabs">
+      <button class="tab-btn active" id="tabCreate" onclick="switchTab('create')">
+        새 가족 만들기
+      </button>
+      <button class="tab-btn" id="tabJoin" onclick="switchTab('join')">
+        초대 코드로 가입
+      </button>
+    </div>
+
+    <!-- 패널 A: 가족 만들기 -->
+    <div class="tab-panel active" id="panelCreate">
+      <p class="panel-subtitle">
+        우리 가족만의 프라이빗 영화관을 열어요.<br>
+        초대 코드로 가족을 초대할 수 있어요.
+      </p>
+
+      <div class="alert error" id="createError"></div>
+
+      <form id="createForm" novalidate>
+        <div class="field">
+          <label for="familyName">가족 이름 <span class="required">*</span></label>
+          <input type="text" id="familyName" name="familyName"
+                 placeholder="김씨네 가족" required maxlength="50" />
+          <div class="field-error" id="familyNameError">가족 이름을 입력해 주세요.</div>
+        </div>
+
+        <div class="fields-row">
+          <div class="field">
+            <label for="adminDisplayName">내 이름 <span class="required">*</span></label>
+            <input type="text" id="adminDisplayName" name="adminDisplayName"
+                   placeholder="소연" required maxlength="20" />
+            <div class="field-error" id="adminDisplayNameError">이름을 입력해 주세요.</div>
+          </div>
+
+          <div class="field">
+            <label for="adminRole">역할 <span class="required">*</span></label>
+            <select id="adminRole" name="adminRole" required>
+              <option value="" disabled selected>선택</option>
+              <option value="엄마">엄마</option>
+              <option value="아빠">아빠</option>
+              <option value="할머니">할머니</option>
+              <option value="할아버지">할아버지</option>
+              <option value="딸">딸</option>
+              <option value="아들">아들</option>
+              <option value="언니">언니</option>
+              <option value="누나">누나</option>
+              <option value="오빠">오빠</option>
+              <option value="형">형</option>
+              <option value="동생">동생</option>
+              <option value="기타">기타</option>
+            </select>
+            <div class="field-error" id="adminRoleError">역할을 선택해 주세요.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="adminEmail">이메일 <span class="required">*</span></label>
+          <input type="email" id="adminEmail" name="adminEmail"
+                 placeholder="soyeon@example.com"
+                 autocomplete="email" required />
+          <div class="field-error" id="adminEmailError">올바른 이메일 주소를 입력해 주세요.</div>
+        </div>
+
+        <div class="field">
+          <label for="adminPassword">비밀번호 <span class="required">*</span></label>
+          <input type="password" id="adminPassword" name="adminPassword"
+                 placeholder="8자 이상"
+                 autocomplete="new-password" required minlength="8" />
+          <div class="field-hint">8자 이상, 영문 + 숫자 조합을 권장해요.</div>
+          <div class="field-error" id="adminPasswordError">비밀번호는 8자 이상이어야 합니다.</div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="createSubmitBtn">
+          우리 가족 영화관 열기
+        </button>
+      </form>
+    </div>
+
+    <!-- 패널 B: 초대 코드로 가입 -->
+    <div class="tab-panel" id="panelJoin">
+      <p class="panel-subtitle">
+        가족에게 초대 코드를 받으셨나요?<br>
+        코드를 입력하면 가족 영화관에 합류할 수 있어요.
+      </p>
+
+      <div class="alert error" id="joinError"></div>
+
+      <form id="joinForm" novalidate>
+        <div class="field">
+          <label for="inviteCode">초대 코드 <span class="required">*</span></label>
+          <input type="text" id="inviteCode" name="inviteCode"
+                 placeholder="KIM-2026-A7B3"
+                 autocomplete="off" required
+                 style="letter-spacing: 0.15em; text-transform: uppercase;" />
+          <div class="field-error" id="inviteCodeError">초대 코드를 입력해 주세요.</div>
+        </div>
+
+        <div class="fields-row">
+          <div class="field">
+            <label for="joinDisplayName">내 이름 <span class="required">*</span></label>
+            <input type="text" id="joinDisplayName" name="joinDisplayName"
+                   placeholder="할머니" required maxlength="20" />
+            <div class="field-error" id="joinDisplayNameError">이름을 입력해 주세요.</div>
+          </div>
+
+          <div class="field">
+            <label for="joinRole">역할 <span class="required">*</span></label>
+            <select id="joinRole" name="joinRole" required>
+              <option value="" disabled selected>선택</option>
+              <option value="엄마">엄마</option>
+              <option value="아빠">아빠</option>
+              <option value="할머니">할머니</option>
+              <option value="할아버지">할아버지</option>
+              <option value="딸">딸</option>
+              <option value="아들">아들</option>
+              <option value="언니">언니</option>
+              <option value="누나">누나</option>
+              <option value="오빠">오빠</option>
+              <option value="형">형</option>
+              <option value="동생">동생</option>
+              <option value="기타">기타</option>
+            </select>
+            <div class="field-error" id="joinRoleError">역할을 선택해 주세요.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="joinEmail">이메일 <span class="required">*</span></label>
+          <input type="email" id="joinEmail" name="joinEmail"
+                 placeholder="halmoni@example.com"
+                 autocomplete="email" required />
+          <div class="field-error" id="joinEmailError">올바른 이메일 주소를 입력해 주세요.</div>
+        </div>
+
+        <div class="field">
+          <label for="joinPassword">비밀번호 <span class="required">*</span></label>
+          <input type="password" id="joinPassword" name="joinPassword"
+                 placeholder="8자 이상"
+                 autocomplete="new-password" required minlength="8" />
+          <div class="field-error" id="joinPasswordError">비밀번호는 8자 이상이어야 합니다.</div>
+        </div>
+
+        <div class="field">
+          <label for="birthYear">출생 연도 <span class="optional">선택</span></label>
+          <input type="number" id="birthYear" name="birthYear"
+                 placeholder="1948"
+                 min="1920" max="2020" />
+          <div class="field-hint">1960년 이전이면 큰 글씨 모드가 자동으로 켜져요.</div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="joinSubmitBtn">
+          가족 영화관에 합류하기
+        </button>
+      </form>
+    </div>
+
+    <div class="divider"><span>또는</span></div>
+
+    <div class="link-row">
+      이미 가족 영화관이 있으신가요?
+      <a href="login.html">로그인</a>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+  import { auth as authApi } from '../scripts/api.js';
+  import { isLoggedIn, saveSession } from '../scripts/auth.js';
+
+  // 이미 로그인 상태면 홈으로
+  if (isLoggedIn()) {
+    window.location.href = 'home.html';
+  }
+
+  // 탭 전환
+  window.switchTab = function(tab) {
+    document.getElementById('tabCreate').classList.toggle('active', tab === 'create');
+    document.getElementById('tabJoin').classList.toggle('active', tab === 'join');
+    document.getElementById('panelCreate').classList.toggle('active', tab === 'create');
+    document.getElementById('panelJoin').classList.toggle('active', tab === 'join');
+  };
+
+  // ── 공통 유틸 ──
+  function showAlert(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.classList.add('visible');
+  }
+
+  function clearAlert(id) {
+    document.getElementById(id).classList.remove('visible');
+  }
+
+  function setLoading(btnId, on, defaultText) {
+    const btn = document.getElementById(btnId);
+    if (on) {
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span>${defaultText.replace('하기', ' 중...')}`;
+    } else {
+      btn.disabled = false;
+      btn.textContent = defaultText;
+    }
+  }
+
+  function validate(id, errorId, check) {
+    const input = document.getElementById(id);
+    const errEl = document.getElementById(errorId);
+    const valid = check(input.value);
+    input.classList.toggle('error', !valid);
+    errEl.classList.toggle('visible', !valid);
+    return valid;
+  }
+
+  // ── 가족 만들기 ──
+  document.getElementById('createForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearAlert('createError');
+
+    const ok = [
+      validate('familyName', 'familyNameError', v => v.trim().length > 0),
+      validate('adminDisplayName', 'adminDisplayNameError', v => v.trim().length > 0),
+      validate('adminRole', 'adminRoleError', v => v.length > 0),
+      validate('adminEmail', 'adminEmailError', v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)),
+      validate('adminPassword', 'adminPasswordError', v => v.length >= 8),
+    ].every(Boolean);
+
+    if (!ok) return;
+
+    setLoading('createSubmitBtn', true, '우리 가족 영화관 열기');
+
+    const result = await authApi.createFamily({
+      family_name: document.getElementById('familyName').value.trim(),
+      admin_email: document.getElementById('adminEmail').value.trim(),
+      admin_password: document.getElementById('adminPassword').value,
+      admin_display_name: document.getElementById('adminDisplayName').value.trim(),
+      admin_role: document.getElementById('adminRole').value,
+    });
+
+    setLoading('createSubmitBtn', false, '우리 가족 영화관 열기');
+
+    if (result.success) {
+      saveSession(result.data);
+      window.location.href = 'home.html';
+    } else {
+      const code = result.error?.code;
+      if (code === 'EMAIL_ALREADY_EXISTS') {
+        showAlert('createError', '이미 가입된 이메일 주소입니다.');
+      } else if (code === 'WEAK_PASSWORD') {
+        showAlert('createError', '비밀번호를 더 강하게 설정해 주세요. (8자 이상, 영문+숫자)');
+      } else if (code === 'NETWORK_ERROR') {
+        showAlert('createError', '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+      } else {
+        showAlert('createError', result.error?.message || '가족 생성 중 문제가 발생했습니다.');
+      }
+    }
+  });
+
+  // ── 초대 코드로 가입 ──
+  document.getElementById('joinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearAlert('joinError');
+
+    const ok = [
+      validate('inviteCode', 'inviteCodeError', v => v.trim().length > 0),
+      validate('joinDisplayName', 'joinDisplayNameError', v => v.trim().length > 0),
+      validate('joinRole', 'joinRoleError', v => v.length > 0),
+      validate('joinEmail', 'joinEmailError', v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)),
+      validate('joinPassword', 'joinPasswordError', v => v.length >= 8),
+    ].every(Boolean);
+
+    if (!ok) return;
+
+    setLoading('joinSubmitBtn', true, '가족 영화관에 합류하기');
+
+    const birthYearVal = document.getElementById('birthYear').value;
+    const body = {
+      invite_code: document.getElementById('inviteCode').value.trim().toUpperCase(),
+      email: document.getElementById('joinEmail').value.trim(),
+      password: document.getElementById('joinPassword').value,
+      display_name: document.getElementById('joinDisplayName').value.trim(),
+      role: document.getElementById('joinRole').value,
+    };
+    if (birthYearVal) body.birth_year = parseInt(birthYearVal);
+
+    const result = await authApi.joinFamily(body);
+
+    setLoading('joinSubmitBtn', false, '가족 영화관에 합류하기');
+
+    if (result.success) {
+      saveSession(result.data);
+      window.location.href = 'home.html';
+    } else {
+      const code = result.error?.code;
+      if (code === 'INVALID_INVITE_CODE') {
+        showAlert('joinError', '유효하지 않은 초대 코드입니다. 다시 확인해 주세요.');
+      } else if (code === 'EMAIL_ALREADY_EXISTS') {
+        showAlert('joinError', '이미 가입된 이메일 주소입니다.');
+      } else if (code === 'NETWORK_ERROR') {
+        showAlert('joinError', '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+      } else {
+        showAlert('joinError', result.error?.message || '가입 중 문제가 발생했습니다.');
+      }
+    }
+  });
+
+  // invite_code 자동 대문자
+  document.getElementById('inviteCode').addEventListener('input', function() {
+    const pos = this.selectionStart;
+    this.value = this.value.toUpperCase();
+    this.setSelectionRange(pos, pos);
+  });
+</script>
+
+</body>
+</html>

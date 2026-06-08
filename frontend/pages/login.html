@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MemoryFlix · 로그인</title>
+<link rel="stylesheet" href="../styles/design-tokens.css">
+<style>
+  .page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8);
+    background: var(--bg-deep);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* 배경 장식 */
+  .page::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(185,28,60,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .film-grain {
+    position: fixed;
+    inset: 0;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-size: 200px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 420px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--text-whisper);
+    border-radius: var(--radius-lg);
+    padding: var(--space-12) var(--space-10);
+    animation: fadeUp 0.8s var(--ease-cinema) forwards;
+    opacity: 0;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .logo {
+    text-align: center;
+    margin-bottom: var(--space-10);
+  }
+
+  .logo-main {
+    font-family: var(--font-display-en);
+    font-size: 28px;
+    font-weight: var(--weight-medium);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+  }
+
+  .logo-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-wine);
+    box-shadow: 0 0 14px var(--accent-wine-glow);
+    flex-shrink: 0;
+  }
+
+  .logo-sub {
+    font-family: var(--font-display-kr);
+    font-size: 11px;
+    font-weight: var(--weight-light);
+    letter-spacing: 0.4em;
+    color: var(--text-muted);
+    margin-top: var(--space-2);
+  }
+
+  .form-title {
+    font-family: var(--font-display-kr);
+    font-weight: var(--weight-light);
+    font-size: clamp(20px, 3vw, 26px);
+    color: var(--text-primary);
+    text-align: center;
+    margin-bottom: var(--space-8);
+    letter-spacing: -0.01em;
+  }
+
+  .field {
+    margin-bottom: var(--space-5);
+  }
+
+  .field label {
+    display: block;
+    font-family: var(--font-display-kr);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    color: var(--text-secondary);
+    margin-bottom: var(--space-2);
+    letter-spacing: 0.05em;
+  }
+
+  .field input {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--bg-deep);
+    border: 1px solid var(--text-whisper);
+    border-radius: var(--radius-sm);
+    padding: var(--space-4) var(--space-5);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--text-primary);
+    transition: border-color var(--duration-fast) var(--ease-cinema),
+                box-shadow var(--duration-fast) var(--ease-cinema);
+    outline: none;
+  }
+
+  .field input::placeholder {
+    color: var(--text-whisper);
+  }
+
+  .field input:focus {
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 0 3px rgba(212, 165, 116, 0.12);
+  }
+
+  .field input.error {
+    border-color: var(--status-error);
+  }
+
+  .field-error {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--status-error);
+    margin-top: var(--space-2);
+    display: none;
+  }
+
+  .field-error.visible {
+    display: block;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: var(--space-4) var(--space-6);
+    background: var(--accent-wine);
+    color: var(--text-primary);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-display-kr);
+    font-weight: var(--weight-medium);
+    font-size: var(--text-body);
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: background var(--duration-fast) var(--ease-cinema),
+                transform var(--duration-fast) var(--ease-cinema);
+    margin-top: var(--space-6);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-wine-glow);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin: var(--space-8) 0;
+  }
+
+  .divider::before,
+  .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--text-whisper);
+  }
+
+  .divider span {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-whisper);
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  .link-row {
+    text-align: center;
+    font-family: var(--font-batang);
+    font-size: var(--text-small);
+    color: var(--text-muted);
+  }
+
+  .link-row a {
+    color: var(--accent-gold);
+    text-decoration: none;
+    transition: color var(--duration-fast);
+  }
+
+  .link-row a:hover {
+    color: var(--accent-gold-bright);
+  }
+
+  .alert {
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-batang);
+    font-size: var(--text-small);
+    margin-bottom: var(--space-6);
+    display: none;
+  }
+
+  .alert.error {
+    background: rgba(192, 69, 69, 0.12);
+    border: 1px solid rgba(192, 69, 69, 0.3);
+    color: #e07070;
+  }
+
+  .alert.visible {
+    display: block;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(245, 233, 216, 0.3);
+    border-top-color: var(--text-primary);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: var(--space-2);
+    vertical-align: middle;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="film-grain"></div>
+
+<main class="page">
+  <div class="card">
+    <div class="logo">
+      <div class="logo-main">
+        <span class="logo-dot"></span>
+        MemoryFlix
+      </div>
+      <div class="logo-sub">기억의 영화관</div>
+    </div>
+
+    <h1 class="form-title">다시 만나서 반가워요</h1>
+
+    <div class="alert error" id="alertError"></div>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="email">이메일</label>
+        <input type="email" id="email" name="email"
+               placeholder="soyeon@example.com"
+               autocomplete="email" required />
+        <div class="field-error" id="emailError">올바른 이메일 주소를 입력해 주세요.</div>
+      </div>
+
+      <div class="field">
+        <label for="password">비밀번호</label>
+        <input type="password" id="password" name="password"
+               placeholder="비밀번호"
+               autocomplete="current-password" required />
+        <div class="field-error" id="passwordError">비밀번호를 입력해 주세요.</div>
+      </div>
+
+      <button type="submit" class="btn-primary" id="submitBtn">
+        로그인
+      </button>
+    </form>
+
+    <div class="divider"><span>또는</span></div>
+
+    <div class="link-row">
+      아직 가족 영화관이 없으신가요?
+      <a href="signup.html">새 가족 만들기</a>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+  import { auth as authApi } from '../scripts/api.js';
+  import { isLoggedIn, saveSession } from '../scripts/auth.js';
+
+  // 이미 로그인 상태면 홈으로
+  if (isLoggedIn()) {
+    window.location.href = 'home.html';
+  }
+
+  const form = document.getElementById('loginForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const alertError = document.getElementById('alertError');
+
+  function showError(msg) {
+    alertError.textContent = msg;
+    alertError.classList.add('visible');
+  }
+
+  function clearError() {
+    alertError.classList.remove('visible');
+  }
+
+  function setLoading(on) {
+    if (on) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner"></span>로그인 중...';
+    } else {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '로그인';
+    }
+  }
+
+  function validateField(id, errorId, check) {
+    const input = document.getElementById(id);
+    const errEl = document.getElementById(errorId);
+    const valid = check(input.value);
+    input.classList.toggle('error', !valid);
+    errEl.classList.toggle('visible', !valid);
+    return valid;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearError();
+
+    const emailOk = validateField('email', 'emailError',
+      v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
+    const pwOk = validateField('password', 'passwordError',
+      v => v.length > 0);
+
+    if (!emailOk || !pwOk) return;
+
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    setLoading(true);
+    const result = await authApi.login({ email, password });
+    setLoading(false);
+
+    if (result.success) {
+      saveSession(result.data);
+
+      // redirect 파라미터가 있으면 그 페이지로, 없으면 홈
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get('redirect') || 'home.html';
+      window.location.href = redirect;
+    } else {
+      const code = result.error?.code;
+      if (code === 'INVALID_CREDENTIALS') {
+        showError('이메일 또는 비밀번호가 올바르지 않습니다.');
+      } else if (code === 'NETWORK_ERROR') {
+        showError('서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+      } else {
+        showError(result.error?.message || '로그인 중 문제가 발생했습니다.');
+      }
+    }
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MemoryFlix · 추억 올리기</title>
+<link rel="stylesheet" href="../styles/design-tokens.css">
+<style>
+/* ─── RESET / BASE ─── */
+body { background: var(--bg-deep); }
+
+/* ─── NAV ─── */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: var(--z-nav);
+  padding: var(--space-5) var(--container-padding);
+  display: flex; justify-content: space-between; align-items: center;
+  background: rgba(10,7,5,0.9); backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(61,52,43,0.4);
+}
+.nav-logo {
+  font-family: var(--font-display-en); font-size: 20px;
+  font-weight: var(--weight-medium); letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--text-primary);
+  text-decoration: none; display: flex; align-items: center; gap: var(--space-3);
+}
+.nav-logo .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-wine); box-shadow: 0 0 10px var(--accent-wine-glow);
+}
+.nav-back {
+  font-family: var(--font-display-kr); font-size: var(--text-small);
+  color: var(--text-secondary); text-decoration: none;
+  display: flex; align-items: center; gap: var(--space-2);
+  transition: color var(--duration-fast);
+}
+.nav-back:hover { color: var(--accent-gold); }
+
+/* ─── PAGE ─── */
+.page {
+  max-width: 860px; margin: 0 auto;
+  padding: 96px var(--container-padding) var(--space-20);
+}
+
+.page-header {
+  margin-bottom: var(--space-10);
+  opacity: 0; animation: fadeUp .8s var(--ease-cinema) .1s forwards;
+}
+.page-eyebrow {
+  font-family: var(--font-display-en); font-style: italic;
+  font-size: 11px; letter-spacing: var(--tracking-widest);
+  color: var(--accent-gold); text-transform: uppercase; margin-bottom: var(--space-3);
+}
+.page-title {
+  font-family: var(--font-display-kr); font-weight: var(--weight-thin);
+  font-size: clamp(28px, 4vw, 42px); color: var(--text-primary);
+  letter-spacing: -0.01em; margin-bottom: var(--space-3);
+}
+.page-subtitle {
+  font-family: var(--font-batang); font-size: var(--text-body);
+  color: var(--text-muted); line-height: var(--leading-relaxed);
+}
+
+/* ─── DROP ZONE ─── */
+.dropzone-wrap {
+  opacity: 0; animation: fadeUp .8s var(--ease-cinema) .25s forwards;
+  margin-bottom: var(--space-8);
+}
+
+.dropzone {
+  position: relative;
+  border: 2px dashed rgba(212,165,116,0.25);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  padding: var(--space-16) var(--space-8);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--duration-base) var(--ease-cinema),
+              background var(--duration-base);
+  outline: none;
+}
+.dropzone:hover, .dropzone.drag-over {
+  border-color: var(--accent-gold);
+  background: rgba(212,165,116,0.04);
+}
+.dropzone:focus-visible { box-shadow: 0 0 0 3px rgba(212,165,116,0.3); }
+
+/* 필름 프레임 코너 장식 */
+.dropzone::before, .dropzone::after,
+.dropzone .corner-br, .dropzone .corner-bl {
+  content: '';
+  position: absolute;
+  width: 24px; height: 24px;
+  border-color: rgba(212,165,116,0.4);
+  border-style: solid;
+  pointer-events: none;
+  transition: border-color var(--duration-base);
+}
+.dropzone::before  { top: 12px; left: 12px;  border-width: 2px 0 0 2px; }
+.dropzone::after   { top: 12px; right: 12px; border-width: 2px 2px 0 0; }
+.dropzone .corner-br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
+.dropzone .corner-bl { bottom: 12px; left: 12px;  border-width: 0 0 2px 2px; }
+.dropzone:hover::before, .dropzone:hover::after,
+.dropzone:hover .corner-br, .dropzone:hover .corner-bl,
+.dropzone.drag-over::before, .dropzone.drag-over::after,
+.dropzone.drag-over .corner-br, .dropzone.drag-over .corner-bl {
+  border-color: var(--accent-gold);
+}
+
+.drop-icon {
+  width: 48px; height: 48px; margin: 0 auto var(--space-5);
+  opacity: 0.35;
+}
+.drop-title {
+  font-family: var(--font-display-kr); font-weight: var(--weight-light);
+  font-size: clamp(18px, 2.5vw, 24px); color: var(--text-primary);
+  margin-bottom: var(--space-3);
+}
+.drop-subtitle {
+  font-family: var(--font-batang); font-size: var(--text-small);
+  color: var(--text-muted); line-height: var(--leading-relaxed);
+  margin-bottom: var(--space-6);
+}
+.drop-hint {
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--text-whisper); letter-spacing: 0.05em;
+}
+
+.drop-btn-row {
+  display: flex; gap: var(--space-3); justify-content: center;
+  flex-wrap: wrap; margin-top: var(--space-5);
+}
+.btn-select, .btn-camera {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display-kr); font-size: 14px;
+  font-weight: var(--weight-medium); cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-cinema);
+}
+.btn-select {
+  background: var(--accent-wine); border: none; color: var(--text-primary);
+}
+.btn-select:hover { background: var(--accent-wine-glow); }
+.btn-camera {
+  background: transparent;
+  border: 1px solid rgba(212,165,116,0.3); color: var(--accent-gold);
+}
+.btn-camera:hover { border-color: var(--accent-gold); background: rgba(212,165,116,0.06); }
+.btn-select svg, .btn-camera svg { width: 14px; height: 14px; }
+
+/* hidden inputs */
+#fileInput, #cameraInput { display: none; }
+
+/* ─── FILE COUNT ALERT ─── */
+.count-alert {
+  background: rgba(192,69,69,0.1); border: 1px solid rgba(192,69,69,0.25);
+  border-radius: var(--radius-sm); padding: var(--space-3) var(--space-5);
+  font-family: var(--font-batang); font-size: var(--text-small);
+  color: #e07070; margin-bottom: var(--space-5); display: none;
+}
+.count-alert.visible { display: block; }
+
+/* ─── PREVIEW GRID ─── */
+.preview-section {
+  display: none; margin-bottom: var(--space-8);
+  opacity: 0; animation: fadeUp .6s var(--ease-cinema) forwards;
+}
+.preview-section.visible { display: block; }
+
+.preview-header {
+  display: flex; align-items: baseline;
+  justify-content: space-between; margin-bottom: var(--space-5);
+}
+.preview-label {
+  font-family: var(--font-display-en); font-style: italic;
+  font-size: 11px; letter-spacing: var(--tracking-widest);
+  color: var(--text-whisper); text-transform: uppercase;
+}
+.preview-count {
+  font-family: var(--font-mono); font-size: 12px;
+  color: var(--text-muted);
+}
+.btn-clear-all {
+  background: none; border: none; font-family: var(--font-batang);
+  font-size: var(--text-small); color: rgba(192,69,69,0.6);
+  cursor: pointer; transition: color var(--duration-fast);
+}
+.btn-clear-all:hover { color: #e07070; }
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--space-4);
+}
+
+/* ─── PREVIEW CARD ─── */
+.preview-card {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-elevated);
+  border: 1px solid rgba(61,52,43,0.5);
+  transition: transform var(--duration-fast);
+}
+.preview-card:hover { transform: scale(1.02); }
+.preview-card:hover .preview-remove { opacity: 1; }
+
+.preview-thumb {
+  width: 100%; height: 100%; object-fit: cover;
+  display: block;
+}
+.preview-video-overlay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10,7,5,0.4);
+}
+.preview-video-overlay svg {
+  width: 32px; height: 32px; fill: rgba(245,233,216,0.8);
+}
+.preview-audio {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, rgba(212,165,116,0.12), rgba(61,52,43,0.42));
+  color: var(--accent-gold);
+}
+.preview-audio audio {
+  width: calc(100% - 16px);
+  height: 28px;
+}
+.preview-name {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 4px 8px;
+  background: linear-gradient(to top, rgba(10,7,5,0.85) 0%, transparent 100%);
+  font-family: var(--font-mono); font-size: 10px;
+  color: var(--text-muted); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.preview-remove {
+  position: absolute; top: 6px; right: 6px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(10,7,5,0.7); border: 1px solid rgba(245,233,216,0.2);
+  color: var(--text-secondary); font-size: 14px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; opacity: 0;
+  transition: opacity var(--duration-fast), background var(--duration-fast);
+}
+.preview-remove:hover { background: rgba(192,69,69,0.6); }
+
+/* ─── UPLOAD BUTTON ─── */
+.upload-action {
+  display: none;
+  opacity: 0; animation: fadeUp .5s var(--ease-cinema) forwards;
+}
+.upload-action.visible { display: block; }
+
+.btn-upload {
+  width: 100%;
+  padding: var(--space-5);
+  background: var(--accent-wine);
+  color: var(--text-primary);
+  border: none; border-radius: var(--radius-sm);
+  font-family: var(--font-display-kr);
+  font-size: clamp(15px, 2vw, 17px);
+  font-weight: var(--weight-medium); letter-spacing: 0.05em;
+  cursor: pointer; transition: background var(--duration-fast), transform var(--duration-fast);
+  display: flex; align-items: center; justify-content: center; gap: var(--space-3);
+}
+.btn-upload:hover:not(:disabled) { background: var(--accent-wine-glow); transform: translateY(-1px); }
+.btn-upload:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* ─── PROGRESS ─── */
+.progress-section {
+  display: none; margin-top: var(--space-8);
+}
+.progress-section.visible { display: block; }
+
+.progress-global {
+  margin-bottom: var(--space-6);
+}
+.progress-global-label {
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--text-muted); margin-bottom: var(--space-3);
+}
+.progress-bar-track {
+  height: 3px; background: var(--bg-mist);
+  border-radius: 2px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(to right, var(--accent-wine), var(--accent-gold));
+  border-radius: 2px; transition: width .3s var(--ease-cinema);
+}
+
+/* 필름 릴 애니메이션 */
+.film-reel-wrap {
+  display: flex; align-items: center;
+  justify-content: center; gap: var(--space-5);
+  margin: var(--space-6) 0;
+}
+.film-reel {
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  border: 2px solid rgba(212,165,116,0.2);
+  position: relative;
+  animation: reelSpin 1.8s linear infinite;
+  flex-shrink: 0;
+}
+.film-reel::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--bg-deep);
+  border: 2px solid rgba(212,165,116,0.25);
+}
+/* 스프로킷 구멍들 */
+.film-reel::after {
+  content: '';
+  position: absolute; inset: 6px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(212,165,116,0.15);
+}
+@keyframes reelSpin { to { transform: rotate(360deg); } }
+
+.progress-status {
+  font-family: var(--font-batang);
+  font-size: var(--text-small); color: var(--text-muted);
+  text-align: center;
+}
+
+/* 파일별 진행 */
+.file-progress-list {
+  display: flex; flex-direction: column; gap: var(--space-4);
+}
+.file-progress-row {
+  display: flex; align-items: center; gap: var(--space-4);
+}
+.file-progress-thumb {
+  width: 40px; height: 40px; flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-mist); object-fit: cover;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: var(--text-whisper);
+}
+.file-progress-info { flex: 1; min-width: 0; }
+.file-progress-name {
+  font-family: var(--font-display-kr); font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+.file-progress-bar-wrap { height: 2px; background: var(--bg-mist); border-radius: 1px; }
+.file-progress-bar {
+  height: 100%; width: 0%;
+  border-radius: 1px; transition: width .2s;
+}
+.file-progress-bar.ok  { background: var(--status-success); }
+.file-progress-bar.err { background: var(--status-error); }
+.file-progress-bar.run { background: var(--accent-wine); }
+.file-progress-pct {
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--text-whisper); flex-shrink: 0; width: 32px; text-align: right;
+}
+.file-status-icon { width: 20px; height: 20px; flex-shrink: 0; }
+
+/* ─── RESULT ─── */
+.result-section {
+  display: none; text-align: center;
+  padding: var(--space-10) var(--space-6);
+}
+.result-section.visible { display: block; }
+.result-icon { font-size: 48px; margin-bottom: var(--space-4); color: var(--status-success); }
+.result-title {
+  font-family: var(--font-display-kr); font-weight: var(--weight-light);
+  font-size: clamp(20px, 3vw, 28px); color: var(--text-primary);
+  margin-bottom: var(--space-3);
+}
+.result-sub {
+  font-family: var(--font-batang); font-size: var(--text-small);
+  color: var(--text-muted); margin-bottom: var(--space-7);
+}
+.result-fail-list {
+  text-align: left; margin-bottom: var(--space-6);
+  background: rgba(192,69,69,0.07);
+  border: 1px solid rgba(192,69,69,0.2);
+  border-radius: var(--radius-sm); padding: var(--space-4) var(--space-5);
+}
+.result-fail-title {
+  font-family: var(--font-display-kr); font-size: 13px;
+  color: #e07070; margin-bottom: var(--space-3);
+}
+.result-fail-item {
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--text-muted); padding: 3px 0;
+  display: flex; align-items: center; gap: var(--space-2);
+}
+.result-actions {
+  display: flex; gap: var(--space-4); justify-content: center; flex-wrap: wrap;
+}
+.btn-go-home, .btn-upload-more {
+  padding: var(--space-3) var(--space-7);
+  border-radius: var(--radius-sm); font-family: var(--font-display-kr);
+  font-size: 14px; font-weight: var(--weight-medium); cursor: pointer;
+  text-decoration: none; transition: all var(--duration-fast);
+}
+.btn-go-home {
+  background: var(--accent-wine); border: none; color: var(--text-primary);
+}
+.btn-go-home:hover { background: var(--accent-wine-glow); }
+.btn-upload-more {
+  background: transparent; border: 1px solid var(--text-whisper);
+  color: var(--text-secondary);
+}
+.btn-upload-more:hover { border-color: var(--accent-gold); color: var(--accent-gold); }
+
+/* ─── LIBRARY SUMMARY ─── */
+.library-summary {
+  display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap;
+  background: var(--bg-elevated);
+  border: 1px solid rgba(61,52,43,0.5);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4) var(--space-6);
+  margin-bottom: var(--space-8);
+  opacity: 0; animation: fadeUp .7s var(--ease-cinema) .18s forwards;
+}
+.library-summary.loading .lib-val { opacity: 0.3; }
+
+.lib-stat {
+  display: flex; align-items: center; gap: var(--space-3);
+}
+.lib-icon { color: var(--accent-gold); flex-shrink: 0; }
+.lib-label {
+  font-family: var(--font-mono); font-size: 10px;
+  text-transform: uppercase; letter-spacing: .1em; color: var(--text-whisper);
+}
+.lib-val {
+  font-family: var(--font-display-kr); font-size: 14px; font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  transition: opacity .3s;
+}
+.lib-sep {
+  width: 1px; height: 24px;
+  background: rgba(61,52,43,0.5);
+  flex-shrink: 0;
+}
+.lib-storage-bar-wrap {
+  flex: 1; min-width: 100px;
+  display: flex; align-items: center; gap: var(--space-3);
+}
+.lib-storage-bar-track {
+  flex: 1; height: 3px; background: var(--bg-mist); border-radius: 2px;
+}
+.lib-storage-bar-fill {
+  height: 100%; border-radius: 2px;
+  background: linear-gradient(to right, var(--accent-wine), var(--accent-gold));
+  transition: width .6s var(--ease-cinema);
+  width: 0%;
+}
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 600px) {
+  .page { padding: 80px var(--space-5) var(--space-14); }
+  .preview-grid { grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
+  .dropzone { padding: var(--space-10) var(--space-5); }
+  .drop-btn-row { flex-direction: column; align-items: stretch; }
+}
+
+/* ─── LIBRARY BROWSER ─── */
+.lib-browser {
+  margin-top: var(--space-14);
+  opacity: 0;
+  animation: fadeUp .8s var(--ease-cinema) .5s forwards;
+}
+.lib-browser-head {
+  display: flex; flex-wrap: wrap; gap: var(--space-4);
+  align-items: center; justify-content: space-between;
+  margin-bottom: var(--space-5);
+}
+.lib-browser-eyebrow {
+  font-family: var(--font-display-en); font-style: italic;
+  font-size: 11px; letter-spacing: var(--tracking-widest);
+  color: var(--text-whisper); text-transform: uppercase;
+}
+.lib-filter-bar {
+  display: flex; flex-wrap: wrap; gap: var(--space-2);
+  align-items: center;
+}
+.lib-tabs {
+  display: flex; gap: 2px;
+  background: var(--bg-mist);
+  border-radius: var(--radius-sm); padding: 3px;
+}
+.lib-tab {
+  padding: var(--space-2) var(--space-4);
+  border-radius: calc(var(--radius-sm) - 1px);
+  border: none; background: none;
+  font-family: var(--font-display-kr); font-size: 12px;
+  color: var(--text-muted); cursor: pointer;
+  transition: all var(--duration-fast);
+}
+.lib-tab.active { background: var(--bg-elevated); color: var(--text-secondary); }
+.lib-sort-sel {
+  appearance: none;
+  background: var(--bg-mist);
+  border: 1px solid rgba(61,52,43,0.5);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-7) var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-family: var(--font-display-kr); font-size: 12px;
+  cursor: pointer; outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B5D4F' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+  background-size: 14px;
+}
+.lib-date-in {
+  background: var(--bg-mist);
+  border: 1px solid rgba(61,52,43,0.5);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-family: var(--font-display-kr); font-size: 12px;
+  outline: none; color-scheme: dark; width: 130px;
+}
+.lib-date-in:focus { border-color: rgba(212,165,116,0.4); }
+
+.lib-items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 6px;
+}
+.lib-item {
+  position: relative; aspect-ratio: 1;
+  border-radius: 4px; overflow: hidden;
+  background: var(--bg-elevated);
+}
+.lib-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lib-item audio {
+  position: absolute; left: 6px; right: 6px; bottom: 26px;
+  width: calc(100% - 12px);
+  height: 28px;
+}
+.lib-item-no-thumb {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-mist);
+}
+.lib-item-type {
+  position: absolute; bottom: 4px; left: 4px;
+  background: rgba(10,7,5,0.72);
+  border-radius: 2px; padding: 2px 4px;
+  font-size: 10px; color: var(--text-whisper);
+  font-family: var(--font-mono);
+}
+.lib-item-play {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10,7,5,0.2); pointer-events: none;
+}
+.lib-item-actions {
+  position: absolute; top: 4px; right: 4px;
+  display: flex; gap: 4px;
+  opacity: 0; transition: opacity var(--duration-fast);
+}
+.lib-item:hover .lib-item-actions,
+.lib-item:focus-within .lib-item-actions { opacity: 1; }
+.lib-item-action {
+  width: 26px; height: 26px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 3px;
+  border: 1px solid rgba(245,233,216,0.16);
+  background: rgba(10,7,5,0.72);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.lib-item-action:hover { color: var(--accent-gold); border-color: rgba(212,165,116,0.4); }
+.lib-item-action.delete:hover { color: #e07070; border-color: rgba(224,112,112,0.45); }
+.lib-item-skel {
+  background: linear-gradient(90deg, var(--bg-elevated) 0%, var(--bg-mist) 50%, var(--bg-elevated) 100%);
+  background-size: 200% 100%;
+  animation: shimmer-lib 1.4s infinite;
+}
+@keyframes shimmer-lib { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+.lib-items-empty {
+  grid-column: 1 / -1;
+  text-align: center; padding: var(--space-10) 0;
+  font-family: var(--font-batang); font-size: var(--text-small);
+  color: var(--text-muted); line-height: var(--leading-relaxed);
+}
+.lib-more-wrap { margin-top: var(--space-5); text-align: center; }
+.btn-lib-more {
+  padding: var(--space-2) var(--space-8);
+  background: var(--bg-elevated);
+  border: 1px solid rgba(61,52,43,0.5);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-family: var(--font-display-kr); font-size: 13px;
+  cursor: pointer;
+  transition: border-color var(--duration-fast), color var(--duration-fast);
+}
+.btn-lib-more:hover { border-color: var(--accent-gold); color: var(--accent-gold); }
+
+@media (max-width: 600px) {
+  .lib-filter-bar { flex-direction: column; align-items: flex-start; }
+  .lib-date-in { width: 100%; }
+  .lib-items-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ─── REDUCED MOTION ─── */
+@media (prefers-reduced-motion: reduce) {
+  .film-reel { animation: none; }
+  * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* ─── 토스트 ─── */
+.upload-toast {
+  position: fixed; bottom: var(--space-8); left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: var(--bg-elevated); border: 1px solid rgba(61,52,43,0.6);
+  border-radius: var(--radius-sm); padding: var(--space-3) var(--space-6);
+  font-family: var(--font-batang); font-size: var(--text-small);
+  color: var(--text-secondary); box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  z-index: 9999; opacity: 0; pointer-events: none; white-space: nowrap;
+  transition: opacity .3s, transform .3s;
+}
+.upload-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.upload-toast.error { border-color: rgba(192,69,69,0.4); color: #e07070; }
+
+/* ─── 날짜 편집 모달 ─── */
+.date-modal-overlay {
+  position: fixed; inset: 0; z-index: calc(var(--z-nav) + 20);
+  background: rgba(10,7,5,0.78); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity .22s var(--ease-cinema);
+}
+.date-modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.date-modal {
+  background: var(--bg-elevated);
+  border: 1px solid rgba(61,52,43,0.7);
+  border-radius: var(--radius-md);
+  padding: var(--space-8) var(--space-8) var(--space-7);
+  width: 320px; max-width: 90vw;
+  transform: translateY(12px);
+  transition: transform .22s var(--ease-cinema);
+}
+.date-modal-overlay.open .date-modal { transform: translateY(0); }
+
+.date-modal-label {
+  font-family: var(--font-display-en); font-style: italic;
+  font-size: 10px; letter-spacing: .15em; text-transform: uppercase;
+  color: var(--text-whisper); margin-bottom: var(--space-5);
+}
+
+.date-modal-title {
+  font-family: var(--font-display-kr); font-weight: var(--weight-light);
+  font-size: 18px; color: var(--text-primary);
+  margin-bottom: var(--space-6);
+}
+
+.date-modal-input {
+  width: 100%; background: var(--bg-deep);
+  border: 1px solid rgba(212,165,116,0.3);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-mono); font-size: 16px;
+  color: var(--text-primary); outline: none;
+  color-scheme: dark; margin-bottom: var(--space-6);
+  transition: border-color var(--duration-fast);
+}
+.date-modal-input:focus { border-color: var(--accent-gold); }
+
+.date-modal-actions {
+  display: flex; gap: var(--space-3); justify-content: flex-end;
+}
+.date-modal-cancel {
+  background: transparent; border: 1px solid rgba(61,52,43,0.6);
+  border-radius: var(--radius-sm); padding: var(--space-2) var(--space-5);
+  font-family: var(--font-display-kr); font-size: 13px;
+  color: var(--text-muted); cursor: pointer;
+  transition: border-color var(--duration-fast);
+}
+.date-modal-cancel:hover { border-color: var(--text-muted); }
+.date-modal-save {
+  background: var(--accent-wine); border: none;
+  border-radius: var(--radius-sm); padding: var(--space-2) var(--space-5);
+  font-family: var(--font-display-kr); font-size: 13px;
+  color: var(--text-primary); cursor: pointer;
+  transition: background var(--duration-fast);
+}
+.date-modal-save:hover { background: var(--accent-wine-glow); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="home.html" class="nav-logo">
+    <span class="dot"></span>
+    MemoryFlix
+  </a>
+  <a href="home.html" class="nav-back">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+      <polyline points="15 18 9 12 15 6"></polyline>
+    </svg>
+    홈으로
+  </a>
+</nav>
+
+<main class="page">
+
+  <!-- 헤더 -->
+  <div class="page-header">
+    <p class="page-eyebrow">추억 올리기</p>
+    <h1 class="page-title">추억을 영화관에 올려요</h1>
+    <p class="page-subtitle">
+      사진과 영상을 올리면 우리 가족만의 영화관에 보관됩니다.<br>
+      한 번에 최대 20개까지 올릴 수 있어요.
+    </p>
+  </div>
+
+  <!-- 라이브러리 요약 -->
+  <div class="library-summary loading" id="libSummary" aria-label="저장 현황">
+    <div class="lib-stat">
+      <svg class="lib-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+        <polyline points="21 15 16 10 5 21"/>
+      </svg>
+      <div>
+        <div class="lib-label">사진</div>
+        <div class="lib-val" id="libPhotoCount">—</div>
+      </div>
+    </div>
+    <div class="lib-sep"></div>
+    <div class="lib-stat">
+      <svg class="lib-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16">
+        <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+      </svg>
+      <div>
+        <div class="lib-label">영상</div>
+        <div class="lib-val" id="libVideoCount">—</div>
+      </div>
+    </div>
+    <div class="lib-sep"></div>
+    <div class="lib-stat">
+      <svg class="lib-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16">
+        <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+      </svg>
+      <div>
+        <div class="lib-label">음악</div>
+        <div class="lib-val" id="libAudioCount">—</div>
+      </div>
+    </div>
+    <div class="lib-sep"></div>
+    <div class="lib-storage-bar-wrap">
+      <svg class="lib-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16">
+        <path d="M2 20h20M5 20V8l7-6 7 6v12"/>
+      </svg>
+      <div style="flex:1;">
+        <div class="lib-label">저장공간</div>
+        <div style="display:flex;align-items:center;gap:var(--space-3);margin-top:3px;">
+          <div class="lib-storage-bar-track">
+            <div class="lib-storage-bar-fill" id="libStorageBar"></div>
+          </div>
+          <div class="lib-val" id="libStorageVal">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 드롭존 -->
+  <div class="dropzone-wrap">
+    <div class="dropzone" id="dropzone" tabindex="0" role="button"
+         aria-label="파일을 선택하거나 이 영역에 끌어다 놓으세요">
+      <div class="corner-br"></div>
+      <div class="corner-bl"></div>
+
+      <svg class="drop-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="6" y="10" width="36" height="28" rx="3"/>
+        <path d="M6 16h36M12 10V6M18 10V6M30 10V6M36 10V6M12 38v4M18 38v4M30 38v4M36 38v4"/>
+        <circle cx="24" cy="26" r="6"/>
+        <path d="M21 26l2 2 4-4"/>
+      </svg>
+
+      <h2 class="drop-title">여기에 사진이나 영상을 놓아주세요</h2>
+      <p class="drop-subtitle">
+        가족의 소중한 순간들을 우리만의 영화관에 담아요.<br>
+        <span style="color: var(--accent-gold);">할머니, 할아버지</span>도 아래 버튼으로 쉽게 올릴 수 있어요.
+      </p>
+
+      <div class="drop-btn-row">
+        <button type="button" class="btn-select" id="btnSelectFiles">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          파일 선택하기
+        </button>
+        <button type="button" class="btn-camera" id="btnCamera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          카메라로 찍기
+        </button>
+      </div>
+
+      <p class="drop-hint">JPG · PNG · HEIC · MP4 · MOV · WEBM · MP3 · 음악 최대 100MB</p>
+    </div>
+
+    <input type="file" id="fileInput"
+           accept=".jpg,.jpeg,.png,.webp,.heic,.heif,.mp4,.mov,.webm,.mp3,.m4a,.aac,.ogg,.wav,audio/*"
+           multiple />
+    <input type="file" id="cameraInput"
+           accept="image/*,video/*"
+           capture="environment" />
+  </div>
+
+  <!-- 파일 수 초과 알림 -->
+  <p class="count-alert" id="countAlert">
+    한 번에 최대 20개까지만 올릴 수 있어요. 일부 파일이 제외됐어요.
+  </p>
+
+  <!-- 미리보기 -->
+  <section class="preview-section" id="previewSection" aria-label="선택한 파일 목록">
+    <div class="preview-header">
+      <span class="preview-label">Selected Files</span>
+      <div style="display:flex;align-items:center;gap:var(--space-5);">
+        <span class="preview-count" id="previewCount">0개 선택됨</span>
+        <button type="button" class="btn-clear-all" id="btnClearAll">모두 지우기</button>
+      </div>
+    </div>
+    <div class="preview-grid" id="previewGrid"></div>
+  </section>
+
+  <!-- 업로드 버튼 -->
+  <div class="upload-action" id="uploadAction">
+    <button type="button" class="btn-upload" id="btnUpload">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      추억 올리기
+    </button>
+  </div>
+
+  <!-- 진행률 -->
+  <section class="progress-section" id="progressSection" aria-live="polite">
+    <div class="progress-global">
+      <div class="progress-global-label">
+        <span id="progressStatusText">준비 중...</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressBarFill"></div>
+      </div>
+    </div>
+
+    <div class="film-reel-wrap">
+      <div class="film-reel" aria-hidden="true"></div>
+      <span class="progress-status" id="progressDetail">파일을 서버에 전송하고 있어요...</span>
+      <div class="film-reel" aria-hidden="true" style="animation-direction:reverse;"></div>
+    </div>
+
+    <div class="file-progress-list" id="fileProgressList"></div>
+  </section>
+
+  <!-- 결과 -->
+  <section class="result-section" id="resultSection">
+    <div class="result-icon" id="resultIcon" aria-hidden="true">◈</div>
+    <h2 class="result-title" id="resultTitle">추억이 영화관에 담겼어요</h2>
+    <p class="result-sub" id="resultSub"></p>
+    <div class="result-fail-list" id="resultFailList" style="display:none;">
+      <div class="result-fail-title">올리지 못한 파일</div>
+      <div id="resultFailItems"></div>
+    </div>
+    <div class="result-actions">
+      <a class="btn-go-home" href="home.html">영화관으로</a>
+      <button type="button" class="btn-upload-more" id="btnUploadMore">더 올리기</button>
+    </div>
+  </section>
+
+  <!-- ─── 라이브러리 브라우저 ─── -->
+  <section class="lib-browser" id="libBrowser" aria-label="내 라이브러리">
+    <div class="lib-browser-head">
+      <span class="lib-browser-eyebrow">내 사진관</span>
+      <div class="lib-filter-bar">
+        <div class="lib-tabs" role="tablist" aria-label="미디어 유형 필터">
+          <button class="lib-tab active" data-type="" role="tab" aria-selected="true">전체</button>
+          <button class="lib-tab" data-type="photo" role="tab" aria-selected="false">사진</button>
+          <button class="lib-tab" data-type="video" role="tab" aria-selected="false">영상</button>
+          <button class="lib-tab" data-type="audio" role="tab" aria-selected="false">음악</button>
+        </div>
+        <select class="lib-sort-sel" id="libSort" aria-label="정렬 기준">
+          <option value="uploaded_at_desc">최근 업로드순</option>
+          <option value="taken_at_desc">촬영일순</option>
+        </select>
+        <input type="date" class="lib-date-in" id="libFromDate"
+               aria-label="시작일" title="시작일 필터" />
+        <input type="date" class="lib-date-in" id="libToDate"
+               aria-label="종료일" title="종료일 필터" />
+      </div>
+    </div>
+
+    <div class="lib-items-grid" id="libItemsGrid">
+      <div class="lib-item lib-item-skel"></div>
+      <div class="lib-item lib-item-skel"></div>
+      <div class="lib-item lib-item-skel"></div>
+      <div class="lib-item lib-item-skel"></div>
+      <div class="lib-item lib-item-skel"></div>
+      <div class="lib-item lib-item-skel"></div>
+    </div>
+
+    <div class="lib-more-wrap" id="libMoreWrap" style="display:none;">
+      <button class="btn-lib-more" id="btnLibMore">더 보기</button>
+    </div>
+  </section>
+
+</main>
+
+<script type="module">
+import { media as mediaApi, API_BASE_URL } from '../scripts/api.js';
+import { requireAuth, getCurrentMember, applyLargeTextMode } from '../scripts/auth.js';
+
+// ─────────────────────────────────────────────
+// 가드
+// ─────────────────────────────────────────────
+await requireAuth();
+applyLargeTextMode();
+
+// ─────────────────────────────────────────────
+// 상수 & 상태
+// ─────────────────────────────────────────────
+const MAX_FILES      = 20;
+const MAX_IMG_BYTES  = 20  * 1024 * 1024;
+const MAX_VID_BYTES  = 500 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
+const CHUNK_SIZE     = 10  * 1024 * 1024; // 10MB per chunk
+const CHUNK_THRESHOLD = 50 * 1024 * 1024; // 50MB 이상 → 청크 업로드
+const ALLOWED_EXT    = new Set(['jpg','jpeg','png','webp','heic','heif','mp4','mov','webm','mp3','m4a','aac','ogg','wav']);
+const VIDEO_EXT      = new Set(['mp4','mov','webm']);
+const AUDIO_EXT      = new Set(['mp3','m4a','aac','ogg','wav']);
+const STORAGE_MAX_BYTES = 10 * 1024 * 1024 * 1024; // 10GB 기준으로 바 렌더
+
+let selectedFiles = []; // { file, previewUrl, id }
+let fileIdCounter = 0;
+
+// ─────────────────────────────────────────────
+// 라이브러리 요약
+// ─────────────────────────────────────────────
+function formatBytes(bytes) {
+  if (!bytes || bytes === 0) return '0 B';
+  const k = 1024;
+  const sz = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sz.length - 1);
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sz[i];
+}
+
+async function loadLibrarySummary() {
+  try {
+    const res = await mediaApi.library();
+    if (!res.success) return;
+    const s = res.data?.summary;
+    if (!s) return;
+
+    document.getElementById('libPhotoCount').textContent = (s.photo_count ?? 0).toLocaleString();
+    document.getElementById('libVideoCount').textContent = (s.video_count ?? 0).toLocaleString();
+    document.getElementById('libAudioCount').textContent = (s.audio_count ?? 0).toLocaleString();
+
+    const bytes = s.total_size_bytes ?? 0;
+    document.getElementById('libStorageVal').textContent = formatBytes(bytes);
+
+    const pct = Math.min(100, Math.round(bytes / STORAGE_MAX_BYTES * 100));
+    requestAnimationFrame(() => {
+      document.getElementById('libStorageBar').style.width = pct + '%';
+    });
+
+    document.getElementById('libSummary').classList.remove('loading');
+  } catch {
+    // summary is informational — silent fail
+  }
+}
+
+// ─────────────────────────────────────────────
+// 청크 업로드 (대용량 영상 ≥ 50MB)
+// ─────────────────────────────────────────────
+function xhrChunk(chunk, uploadId, chunkIndex, token, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr  = new XMLHttpRequest();
+    const form = new FormData();
+    form.append('upload_id', uploadId);
+    form.append('chunk_index', String(chunkIndex));
+    form.append('chunk', chunk);
+
+    xhr.upload.addEventListener('progress', (e) => {
+      if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100));
+    });
+    xhr.addEventListener('load', () => {
+      try {
+        const json = JSON.parse(xhr.responseText);
+        if (json.success) resolve(json.data);
+        else reject(new Error(json.error?.message ?? '청크 전송 실패'));
+      } catch { reject(new Error('응답 오류')); }
+    });
+    xhr.addEventListener('error',   () => reject(new Error('네트워크 오류')));
+    xhr.addEventListener('timeout', () => reject(new Error('시간 초과')));
+    xhr.timeout = 5 * 60 * 1000;
+    xhr.open('POST', `${API_BASE_URL}/media/upload/chunk`);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.send(form);
+  });
+}
+
+async function chunkUpload(file, id, token, onProgress) {
+  // 1. init
+  const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+  const initRes = await mediaApi.uploadInit({
+    filename:         file.name,
+    content_type:     file.type || 'application/octet-stream',
+    total_size_bytes: file.size,
+    total_chunks:     totalChunks,
+  });
+  if (!initRes.success) {
+    const code = initRes.error?.code;
+    throw new Error(
+      code === 'STORAGE_FULL' ? '저장 공간이 가득 찼어요' :
+      (initRes.error?.message ?? '청크 업로드 초기화 실패')
+    );
+  }
+  const uploadId = initRes.data.upload_id;
+
+  // 2. 청크 순차 전송
+  for (let i = 0; i < totalChunks; i++) {
+    const start = i * CHUNK_SIZE;
+    const end   = Math.min(start + CHUNK_SIZE, file.size);
+    await xhrChunk(file.slice(start, end), uploadId, i, token, (chunkPct) => {
+      const overall = Math.round(((i + chunkPct / 100) / totalChunks) * 100);
+      onProgress(overall);
+    });
+  }
+
+  // 3. complete
+  const completeRes = await mediaApi.uploadComplete({ upload_id: uploadId });
+  if (!completeRes.success) {
+    throw new Error(completeRes.error?.message ?? '청크 업로드 완료 실패');
+  }
+  return completeRes.data;
+}
+
+// ─────────────────────────────────────────────
+// DOM refs
+// ─────────────────────────────────────────────
+const dropzone        = document.getElementById('dropzone');
+const fileInput       = document.getElementById('fileInput');
+const cameraInput     = document.getElementById('cameraInput');
+const previewSection  = document.getElementById('previewSection');
+const previewGrid     = document.getElementById('previewGrid');
+const previewCount    = document.getElementById('previewCount');
+const uploadAction    = document.getElementById('uploadAction');
+const btnUpload       = document.getElementById('btnUpload');
+const progressSection = document.getElementById('progressSection');
+const resultSection   = document.getElementById('resultSection');
+const countAlert      = document.getElementById('countAlert');
+
+// ─────────────────────────────────────────────
+// 파일 검증
+// ─────────────────────────────────────────────
+function getExt(name) { return name.split('.').pop().toLowerCase(); }
+
+function validateFile(file) {
+  const ext = getExt(file.name);
+  if (!ALLOWED_EXT.has(ext)) return { ok: false, reason: '지원하지 않는 형식' };
+  if (AUDIO_EXT.has(ext) && file.size > MAX_AUDIO_BYTES) return { ok: false, reason: '음악 100MB 초과' };
+  if (VIDEO_EXT.has(ext) && file.size > MAX_VID_BYTES) return { ok: false, reason: '영상 500MB 초과' };
+  if (!VIDEO_EXT.has(ext) && !AUDIO_EXT.has(ext) && file.size > MAX_IMG_BYTES) return { ok: false, reason: '사진 20MB 초과' };
+  return { ok: true };
+}
+
+// ─────────────────────────────────────────────
+// 파일 추가
+// ─────────────────────────────────────────────
+function addFiles(fileList) {
+  let added = 0;
+  countAlert.classList.remove('visible');
+
+  for (const file of fileList) {
+    if (selectedFiles.length >= MAX_FILES) {
+      countAlert.classList.add('visible');
+      break;
+    }
+    const v = validateFile(file);
+    if (!v.ok) continue;
+
+    const id  = ++fileIdCounter;
+    const url = URL.createObjectURL(file);
+    selectedFiles.push({ file, previewUrl: url, id });
+    added++;
+  }
+
+  if (added > 0) renderPreviews();
+}
+
+// ─────────────────────────────────────────────
+// 미리보기 렌더
+// ─────────────────────────────────────────────
+function renderPreviews() {
+  const count = selectedFiles.length;
+  previewCount.textContent = `${count}개 선택됨`;
+
+  previewGrid.innerHTML = selectedFiles.map(({ file, previewUrl, id }) => {
+    const isVideo = VIDEO_EXT.has(getExt(file.name));
+    const isAudio = AUDIO_EXT.has(getExt(file.name));
+    return `
+      <div class="preview-card" data-id="${id}">
+        ${isAudio
+          ? `<div class="preview-audio">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="28" height="28">
+                 <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+               </svg>
+               <audio controls src="${previewUrl}"></audio>
+             </div>`
+          : isVideo
+          ? `<div class="preview-thumb" style="background:var(--bg-mist);">
+               <div class="preview-video-overlay">
+                 <svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+               </div>
+             </div>`
+          : `<img class="preview-thumb" src="${previewUrl}" alt="${file.name}" loading="lazy">`
+        }
+        <span class="preview-name">${file.name}</span>
+        <button class="preview-remove" data-id="${id}" aria-label="${file.name} 제거">×</button>
+      </div>
+    `;
+  }).join('');
+
+  previewSection.classList.toggle('visible', count > 0);
+  uploadAction.classList.toggle('visible', count > 0);
+
+  // 삭제 버튼
+  previewGrid.querySelectorAll('.preview-remove').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = Number(btn.dataset.id);
+      const idx = selectedFiles.findIndex(f => f.id === id);
+      if (idx !== -1) {
+        URL.revokeObjectURL(selectedFiles[idx].previewUrl);
+        selectedFiles.splice(idx, 1);
+      }
+      renderPreviews();
+    });
+  });
+}
+
+// ─────────────────────────────────────────────
+// 드롭존 이벤트
+// ─────────────────────────────────────────────
+dropzone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropzone.classList.add('drag-over');
+});
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('drag-over');
+  addFiles(e.dataTransfer.files);
+});
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+});
+
+document.getElementById('btnSelectFiles').addEventListener('click', (e) => {
+  e.stopPropagation(); fileInput.click();
+});
+document.getElementById('btnCamera').addEventListener('click', (e) => {
+  e.stopPropagation(); cameraInput.click();
+});
+
+fileInput.addEventListener('change', (e) => addFiles(e.target.files));
+cameraInput.addEventListener('change', (e) => addFiles(e.target.files));
+
+document.getElementById('btnClearAll').addEventListener('click', () => {
+  selectedFiles.forEach(f => URL.revokeObjectURL(f.previewUrl));
+  selectedFiles = [];
+  renderPreviews();
+});
+
+// ─────────────────────────────────────────────
+// 업로드 (XHR — progress 이벤트 필요)
+// ─────────────────────────────────────────────
+btnUpload.addEventListener('click', startUpload);
+
+async function startUpload() {
+  if (selectedFiles.length === 0) return;
+
+  // UI 전환
+  dropzone.closest('.dropzone-wrap').style.display = 'none';
+  previewSection.classList.remove('visible');
+  uploadAction.classList.remove('visible');
+  progressSection.classList.add('visible');
+
+  // 파일별 진행 UI 생성
+  const progressList = document.getElementById('fileProgressList');
+  progressList.innerHTML = selectedFiles.map(({ file, previewUrl, id }) => {
+    const isVideo = VIDEO_EXT.has(getExt(file.name));
+    const isAudio = AUDIO_EXT.has(getExt(file.name));
+    return `
+      <div class="file-progress-row" id="fpr-${id}">
+        ${isAudio
+          ? `<div class="file-progress-thumb" style="background:var(--bg-mist);">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18">
+                 <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+               </svg>
+             </div>`
+          : isVideo
+          ? `<div class="file-progress-thumb" style="background:var(--bg-mist);">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="18" height="18">
+                 <path d="M5 3l14 9-14 9V3z" fill="currentColor"/>
+               </svg>
+             </div>`
+          : `<img class="file-progress-thumb" src="${previewUrl}" alt="${file.name}" loading="lazy" style="width:40px;height:40px;border-radius:var(--radius-sm);object-fit:cover;">`
+        }
+        <div class="file-progress-info">
+          <div class="file-progress-name">${file.name}</div>
+          <div class="file-progress-bar-wrap">
+            <div class="file-progress-bar run" id="fpb-${id}" style="width:0%"></div>
+          </div>
+        </div>
+        <span class="file-progress-pct" id="fpp-${id}">0%</span>
+      </div>
+    `;
+  }).join('');
+
+  const token = localStorage.getItem('access_token');
+  const results = { ok: [], fail: [] };
+  let completedBytes = 0;
+  const totalBytes = selectedFiles.reduce((s, f) => s + f.file.size, 0);
+
+  for (const { file, id } of selectedFiles) {
+    document.getElementById('progressDetail').textContent =
+      `"${file.name}" 전송 중...`;
+
+    const isChunk = file.size >= CHUNK_THRESHOLD;
+    try {
+      const uploadFn = isChunk ? chunkUpload : xhrUpload;
+      await uploadFn(file, id, token, (pct) => {
+        const barEl = document.getElementById(`fpb-${id}`);
+        const pctEl = document.getElementById(`fpp-${id}`);
+        if (barEl) barEl.style.width = pct + '%';
+        if (pctEl) pctEl.textContent = pct + '%';
+
+        // 전체 진행률 (파일 크기 기반)
+        const fileDone = file.size * pct / 100;
+        const globalPct = Math.round((completedBytes + fileDone) / totalBytes * 100);
+        document.getElementById('progressBarFill').style.width = globalPct + '%';
+        document.getElementById('progressPct').textContent = globalPct + '%';
+      });
+
+      completedBytes += file.size;
+      const barEl = document.getElementById(`fpb-${id}`);
+      if (barEl) { barEl.style.width = '100%'; barEl.classList.replace('run','ok'); }
+      results.ok.push(file.name);
+
+    } catch (err) {
+      const barEl = document.getElementById(`fpb-${id}`);
+      if (barEl) barEl.classList.replace('run','err');
+      document.getElementById(`fpp-${id}`).textContent = '실패';
+      results.fail.push({ name: file.name, reason: err.message });
+    }
+  }
+
+  // 완료
+  document.getElementById('progressBarFill').style.width = '100%';
+  document.getElementById('progressPct').textContent = '100%';
+  document.getElementById('progressDetail').textContent = '완료됐어요!';
+
+  await new Promise(r => setTimeout(r, 800));
+  showResult(results);
+  loadLibrarySummary(); // 저장공간/파일 수 갱신
+  reloadLibrary();      // 라이브러리 그리드 갱신
+}
+
+// XHR wrapper (progress 이벤트 지원)
+function xhrUpload(file, id, token, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr  = new XMLHttpRequest();
+    const form = new FormData();
+    form.append('file', file);
+
+    xhr.upload.addEventListener('progress', (e) => {
+      if (e.lengthComputable) {
+        onProgress(Math.round(e.loaded / e.total * 100));
+      }
+    });
+
+    xhr.addEventListener('load', () => {
+      try {
+        const json = JSON.parse(xhr.responseText);
+        if (json.success) resolve(json.data);
+        else {
+          const code = json.error?.code;
+          const msg = code === 'FILE_TOO_LARGE'       ? '파일이 너무 커요'
+                    : code === 'UNSUPPORTED_FORMAT'    ? '지원하지 않는 형식이에요'
+                    : code === 'STORAGE_FULL'          ? '저장 공간이 가득 찼어요'
+                    : (json.error?.message ?? '업로드 실패');
+          reject(new Error(msg));
+        }
+      } catch { reject(new Error('응답 오류')); }
+    });
+
+    xhr.addEventListener('error',   () => reject(new Error('네트워크 오류')));
+    xhr.addEventListener('timeout', () => reject(new Error('시간 초과')));
+
+    xhr.timeout = 5 * 60 * 1000; // 5분
+    xhr.open('POST', `${API_BASE_URL}/media/upload`);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.send(form);
+  });
+}
+
+// ─────────────────────────────────────────────
+// 결과 화면
+// ─────────────────────────────────────────────
+function showResult({ ok, fail }) {
+  progressSection.classList.remove('visible');
+  resultSection.classList.add('visible');
+
+  const totalOk = ok.length;
+  const totalFail = fail.length;
+
+  if (totalFail === 0) {
+    document.getElementById('resultIcon').textContent = '◈';
+    document.getElementById('resultIcon').style.color = 'var(--accent-gold)';
+    document.getElementById('resultTitle').textContent =
+      `${totalOk}개의 추억이 영화관에 담겼어요`;
+    document.getElementById('resultSub').textContent =
+      '홈으로 돌아가 새로 추가된 추억을 확인해 보세요.';
+  } else {
+    document.getElementById('resultIcon').textContent = '◈';
+    document.getElementById('resultIcon').style.color = 'var(--status-warning)';
+    document.getElementById('resultTitle').textContent =
+      totalOk > 0 ? `${totalOk}개 성공, ${totalFail}개 실패` : '업로드에 실패했어요';
+    document.getElementById('resultSub').textContent =
+      '아래 파일은 올리지 못했어요. 확인 후 다시 시도해 주세요.';
+
+    const failList = document.getElementById('resultFailList');
+    const failItems = document.getElementById('resultFailItems');
+    failList.style.display = 'block';
+    failItems.innerHTML = fail.map(f =>
+      `<div class="result-fail-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#e07070" stroke-width="2" width="12" height="12">
+          <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+        </svg>
+        ${f.name} — ${f.reason}
+      </div>`
+    ).join('');
+  }
+}
+
+// ─────────────────────────────────────────────
+// 더 올리기
+// ─────────────────────────────────────────────
+document.getElementById('btnUploadMore').addEventListener('click', () => {
+  selectedFiles.forEach(f => URL.revokeObjectURL(f.previewUrl));
+  selectedFiles = [];
+
+  resultSection.classList.remove('visible');
+  progressSection.classList.remove('visible');
+  document.querySelector('.dropzone-wrap').style.display = '';
+  renderPreviews();
+  document.getElementById('resultFailList').style.display = 'none';
+  loadLibrarySummary();
+  reloadLibrary();
+});
+
+// ─────────────────────────────────────────────
+// 라이브러리 브라우저
+// ─────────────────────────────────────────────
+let libPage       = 1;
+let libHasNext    = false;
+let libTypeFilter = '';
+let libSortVal    = 'uploaded_at_desc';
+let libFrom       = '';
+let libTo         = '';
+
+const libItemsGrid = document.getElementById('libItemsGrid');
+const libMoreWrap  = document.getElementById('libMoreWrap');
+
+function _libItemHtml(item) {
+  const isVideo = item.file_type === 'video';
+  const isAudio = item.file_type === 'audio';
+  const typeLabel = isAudio ? '음악' : (isVideo ? '영상' : '사진');
+
+  let thumb;
+  if (isAudio) {
+    thumb = `<div class="lib-item-no-thumb">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+        width="24" height="24" style="color:var(--accent-gold);opacity:.55">
+        <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+      </svg>
+    </div>
+    <audio controls src="${item.url}"></audio>`;
+  } else if (item.thumbnail_url) {
+    thumb = `<img src="${item.thumbnail_url}" alt="" loading="lazy" />`;
+  } else {
+    const icon = isVideo
+      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+           width="22" height="22" style="color:var(--accent-gold);opacity:.4">
+           <polygon points="5 3 19 12 5 21 5 3"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+           width="22" height="22" style="color:var(--accent-gold);opacity:.4">
+           <rect x="3" y="3" width="18" height="18" rx="2"/>
+           <circle cx="8.5" cy="8.5" r="1.5"/>
+           <polyline points="21 15 16 10 5 21"/></svg>`;
+    thumb = `<div class="lib-item-no-thumb">${icon}</div>`;
+  }
+
+  const playIcon = isVideo ? `<div class="lib-item-play">
+    <svg viewBox="0 0 24 24" fill="rgba(255,255,255,0.85)" width="16" height="16">
+      <polygon points="5 3 19 12 5 21 5 3"/>
+    </svg></div>` : '';
+
+  return `<div class="lib-item" data-media-id="${item.id}">
+    ${thumb}${playIcon}
+    <span class="lib-item-type">${typeLabel}</span>
+    <div class="lib-item-actions" aria-label="작품 관리">
+      <button class="lib-item-action edit" type="button" data-action="edit" title="촬영일 수정">수정</button>
+      <button class="lib-item-action delete" type="button" data-action="delete" title="삭제">삭제</button>
+    </div>
+  </div>`;
+}
+
+// ─── 토스트 헬퍼 ───
+let _uploadToastTimer = null;
+function showUploadToast(msg, isError = false) {
+  const el = document.getElementById('uploadToast');
+  el.textContent = msg;
+  el.classList.toggle('error', isError);
+  el.classList.add('show');
+  clearTimeout(_uploadToastTimer);
+  _uploadToastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ─── 날짜 편집 모달 ───
+let _editModalMediaId = null;
+
+function openDateModal(mediaId) {
+  _editModalMediaId = mediaId;
+  const input = document.getElementById('dateModalInput');
+  input.value = '';
+  const overlay = document.getElementById('dateModalOverlay');
+  overlay.classList.add('open');
+  setTimeout(() => input.focus(), 200);
+}
+
+function closeDateModal() {
+  document.getElementById('dateModalOverlay').classList.remove('open');
+  _editModalMediaId = null;
+}
+
+document.getElementById('dateModalCancel').addEventListener('click', closeDateModal);
+document.getElementById('dateModalOverlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeDateModal();
+});
+document.getElementById('dateModalInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDateModal();
+});
+
+document.getElementById('dateModalSave').addEventListener('click', async () => {
+  const mediaId = _editModalMediaId;
+  if (!mediaId) return;
+  const trimmed = document.getElementById('dateModalInput').value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    showUploadToast('날짜는 YYYY-MM-DD 형식으로 입력해 주세요.', true);
+    return;
+  }
+  const btn = document.getElementById('dateModalSave');
+  btn.disabled = true;
+  const res = await mediaApi.update(mediaId, { taken_at: `${trimmed}T00:00:00` });
+  btn.disabled = false;
+  if (!res.success) {
+    showUploadToast(res.error?.message || '작품 정보를 수정하지 못했어요.', true);
+    return;
+  }
+  closeDateModal();
+  showUploadToast('촬영일을 수정했어요.');
+  await loadLibrarySummary();
+  reloadLibrary();
+});
+
+function editLibraryItem(mediaId) {
+  openDateModal(mediaId);
+}
+
+async function deleteLibraryItem(mediaId) {
+  if (!confirm('이 작품을 사진관에서 삭제할까요?')) return;
+  const res = await mediaApi.remove(mediaId);
+  if (!res.success) {
+    showUploadToast(res.error?.message || '작품을 삭제하지 못했어요.', true);
+    return;
+  }
+  showUploadToast('작품을 삭제했어요.');
+  await loadLibrarySummary();
+  reloadLibrary();
+}
+
+async function loadLibraryItems(page, append) {
+  if (!append && page === 1) {
+    libItemsGrid.innerHTML = Array(6)
+      .fill('<div class="lib-item lib-item-skel"></div>').join('');
+  }
+
+  const params = { page, size: 24, sort: libSortVal };
+  if (libTypeFilter) params.file_type = libTypeFilter;
+  if (libFrom)       params.from_date = libFrom;
+  if (libTo)         params.to_date   = libTo;
+
+  const res = await mediaApi.library(params).catch(() => ({ success: false }));
+
+  if (!append && page === 1) libItemsGrid.innerHTML = '';
+
+  if (!res.success) {
+    if (page === 1) {
+      libItemsGrid.innerHTML =
+        '<div class="lib-items-empty">라이브러리를 불러올 수 없어요.</div>';
+    }
+    libMoreWrap.style.display = 'none';
+    return;
+  }
+
+  const items = res.data?.items ?? [];
+  if (items.length === 0 && page === 1) {
+    libItemsGrid.innerHTML =
+      '<div class="lib-items-empty">아직 올린 사진, 영상, 음악이 없어요.<br>' +
+      '위에서 추억을 올려보세요.</div>';
+    libMoreWrap.style.display = 'none';
+    return;
+  }
+
+  items.forEach(item => {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = _libItemHtml(item);
+    libItemsGrid.appendChild(wrap.firstElementChild);
+  });
+
+  libHasNext = res.data.has_next;
+  libPage    = page;
+  libMoreWrap.style.display = libHasNext ? 'block' : 'none';
+}
+
+function reloadLibrary() {
+  libPage = 1;
+  loadLibraryItems(1, false);
+}
+
+// ─── 라이브러리 카드 액션 위임 핸들러 (수정 / 삭제) ───
+libItemsGrid.addEventListener('click', async (event) => {
+  const btn = event.target.closest('.lib-item-action');
+  if (!btn) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const itemEl = btn.closest('.lib-item');
+  const mediaId = Number(itemEl?.dataset.mediaId);
+  if (!mediaId) return;
+  if (btn.dataset.action === 'edit') editLibraryItem(mediaId);
+  if (btn.dataset.action === 'delete') await deleteLibraryItem(mediaId);
+});
+
+// 탭 (file_type 필터)
+document.querySelectorAll('.lib-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.lib-tab').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
+    btn.classList.add('active');
+    btn.setAttribute('aria-selected', 'true');
+    libTypeFilter = btn.dataset.type;
+    reloadLibrary();
+  });
+});
+
+// 정렬 변경
+document.getElementById('libSort').addEventListener('change', (e) => {
+  libSortVal = e.target.value;
+  reloadLibrary();
+});
+
+// 날짜 필터
+document.getElementById('libFromDate').addEventListener('change', (e) => {
+  libFrom = e.target.value;
+  reloadLibrary();
+});
+document.getElementById('libToDate').addEventListener('change', (e) => {
+  libTo = e.target.value;
+  reloadLibrary();
+});
+
+// 더 보기
+document.getElementById('btnLibMore').addEventListener('click', () => {
+  loadLibraryItems(libPage + 1, true);
+});
+
+// ─────────────────────────────────────────────
+// 초기 로드
+// ─────────────────────────────────────────────
+loadLibrarySummary();
+loadLibraryItems(1, false);
+</script>
+
+<!-- ─── 토스트 ─── -->
+<div class="upload-toast" id="uploadToast" role="status" aria-live="polite"></div>
+
+<!-- ─── 촬영일 편집 모달 ─── -->
+<div class="date-modal-overlay" id="dateModalOverlay" role="dialog" aria-modal="true" aria-labelledby="dateModalTitle">
+  <div class="date-modal">
+    <p class="date-modal-label">수정 · 촬영 정보</p>
+    <h3 class="date-modal-title" id="dateModalTitle">촬영일 수정</h3>
+    <input
+      class="date-modal-input"
+      id="dateModalInput"
+      type="date"
+      placeholder="YYYY-MM-DD"
+      aria-label="촬영일"
+    />
+    <div class="date-modal-actions">
+      <button class="date-modal-cancel" id="dateModalCancel" type="button">취소</button>
+      <button class="date-modal-save" id="dateModalSave" type="button">저장</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MemoryFlix · 상영 중</title>
+<link rel="stylesheet" href="../styles/design-tokens.css">
+<!-- Plyr CSS -->
+<link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
+<style>
+/* ─── RESET / BASE ─── */
+html, body {
+  margin: 0; padding: 0;
+  background: #000;
+  height: 100%; overflow: hidden;
+}
+body.ui-visible { overflow: auto; }
+
+/* ─── PLAYER SHELL ─── */
+.player-shell {
+  position: relative;
+  width: 100vw; height: 100vh;
+  display: flex; flex-direction: column;
+  background: #000;
+}
+
+/* ─── TOP BAR ─── */
+.top-bar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 30;
+  padding: 20px 28px;
+  display: flex; align-items: center; gap: 20px;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, transparent 100%);
+  opacity: 0; pointer-events: none;
+  transition: opacity .35s;
+}
+.player-shell.ui-shown .top-bar {
+  opacity: 1; pointer-events: auto;
+}
+.btn-back {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.8); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .2s;
+  flex-shrink: 0;
+}
+.btn-back:hover { background: rgba(255,255,255,0.15); }
+.movie-title-bar {
+  font-family: var(--font-display-kr); font-weight: var(--weight-light);
+  font-size: clamp(14px, 2.5vw, 18px); color: rgba(255,255,255,0.85);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ─── VIDEO WRAP ─── */
+.video-wrap {
+  flex: 1;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.video-wrap video {
+  width: 100%; max-height: 100vh;
+  display: block;
+}
+
+/* ─── PLYR OVERRIDES ─── */
+.plyr {
+  width: 100%; height: 100%;
+  --plyr-color-main: var(--accent-wine, #B91C3C);
+  --plyr-font-family: var(--font-display-kr, sans-serif);
+  --plyr-control-icon-size: 18px;
+  --plyr-range-thumb-height: 12px;
+  --plyr-range-fill-background: var(--accent-wine, #B91C3C);
+  --plyr-video-control-color: rgba(245,233,216,0.8);
+  --plyr-video-control-color-hover: #F5E9D8;
+  --plyr-video-progress-buffered-background: rgba(245,233,216,0.15);
+}
+.plyr--video .plyr__controls {
+  background: linear-gradient(transparent, rgba(0,0,0,0.8));
+  padding: 28px 20px 16px;
+}
+.plyr__time { font-family: var(--font-mono, monospace); font-size: 13px; }
+
+/* ─── RESUME BANNER ─── */
+.resume-banner {
+  position: absolute; bottom: 100px; right: 24px; z-index: 40;
+  background: rgba(10,7,5,0.88);
+  border: 1px solid rgba(212,165,116,0.25);
+  border-radius: var(--radius-sm, 4px);
+  padding: 12px 16px; max-width: 280px;
+  display: none; animation: slideInRight .4s var(--ease-cinema) both;
+}
+.resume-banner.visible { display: block; }
+.resume-banner-title {
+  font-family: var(--font-display-kr); font-size: 13px;
+  color: var(--text-primary, #F5E9D8); margin-bottom: 4px;
+}
+.resume-banner-sub {
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--text-muted, #7A6E65); margin-bottom: 10px;
+}
+.resume-banner-btns {
+  display: flex; gap: 8px;
+}
+.btn-resume-yes, .btn-resume-no {
+  flex: 1; padding: 6px 0; border-radius: 3px;
+  font-family: var(--font-display-kr); font-size: 12px; cursor: pointer;
+  border: none; transition: background .2s;
+}
+.btn-resume-yes {
+  background: var(--accent-wine, #B91C3C); color: #fff;
+}
+.btn-resume-yes:hover { background: #9B1632; }
+.btn-resume-no {
+  background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.6);
+}
+.btn-resume-no:hover { background: rgba(255,255,255,0.14); }
+
+/* ─── NEXT UP OVERLAY ─── */
+.next-up {
+  position: absolute; bottom: 100px; right: 24px; z-index: 40;
+  width: 240px; display: none;
+  animation: slideInRight .4s var(--ease-cinema) both;
+}
+.next-up.visible { display: block; }
+.next-up-label {
+  font-family: var(--font-display-en); font-style: italic; font-size: 10px;
+  letter-spacing: .15em; text-transform: uppercase;
+  color: rgba(212,165,116,0.6); margin-bottom: 8px;
+}
+.next-up-card {
+  background: rgba(10,7,5,0.9); border: 1px solid rgba(61,52,43,0.6);
+  border-radius: var(--radius-sm); overflow: hidden;
+  display: flex; gap: 10px; align-items: center; padding: 10px;
+  cursor: pointer; transition: border-color .2s;
+}
+.next-up-card:hover { border-color: rgba(212,165,116,0.4); }
+.next-up-thumb {
+  width: 60px; height: 40px; object-fit: cover;
+  border-radius: 3px; flex-shrink: 0; background: rgba(61,52,43,0.5);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: rgba(212,165,116,0.4);
+}
+.next-up-info { flex: 1; min-width: 0; }
+.next-up-title {
+  font-family: var(--font-display-kr); font-size: 13px;
+  color: rgba(245,233,216,0.85); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;
+}
+.next-up-meta {
+  font-family: var(--font-mono); font-size: 10px; color: rgba(122,110,101,0.8);
+}
+.next-up-dismiss {
+  background: none; border: none; color: rgba(122,110,101,0.6);
+  cursor: pointer; font-size: 14px; flex-shrink: 0; padding: 2px;
+}
+
+/* ─── ERROR STATE ─── */
+.player-error {
+  position: absolute; inset: 0;
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: var(--bg-deep, #0A0705); z-index: 50;
+}
+.player-error.visible { display: flex; }
+.player-error-icon { font-size: 40px; color: rgba(212,165,116,0.3); margin-bottom: 16px; }
+.player-error-msg {
+  font-family: var(--font-batang); font-size: var(--text-body);
+  color: var(--text-muted); text-align: center; margin-bottom: 20px;
+}
+.btn-err-back {
+  padding: 10px 28px; background: var(--accent-wine); border: none;
+  border-radius: 4px; color: #fff; font-family: var(--font-display-kr);
+  font-size: 14px; cursor: pointer;
+}
+
+/* ─── LOADING ─── */
+.player-loading {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #000; z-index: 20;
+  transition: opacity .5s;
+}
+.player-loading.hidden { opacity: 0; pointer-events: none; }
+.loader-reel {
+  width: 48px; height: 48px; border-radius: 50%;
+  border: 2px solid rgba(212,165,116,0.1);
+  border-top-color: rgba(212,165,116,0.5);
+  animation: spin 1.2s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── ANIMATIONS ─── */
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ─── MOBILE ─── */
+@media (max-width: 600px) {
+  .top-bar { padding: 14px 16px; }
+  .resume-banner, .next-up { right: 12px; bottom: 90px; }
+  .next-up { width: 200px; }
+}
+
+/* ─── REDUCED MOTION ─── */
+@media (prefers-reduced-motion: reduce) {
+  .loader-reel { animation: none; }
+  * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="player-shell" id="playerShell">
+
+  <!-- 로딩 -->
+  <div class="player-loading" id="playerLoading">
+    <div class="loader-reel"></div>
+  </div>
+
+  <!-- 에러 -->
+  <div class="player-error" id="playerError">
+    <div class="player-error-icon">◈</div>
+    <p class="player-error-msg" id="playerErrorMsg">영상을 불러올 수 없어요.<br>잠시 후 다시 시도해 주세요.</p>
+    <button class="btn-err-back" onclick="history.back()">뒤로 가기</button>
+  </div>
+
+  <!-- 상단 바 -->
+  <div class="top-bar">
+    <button class="btn-back" id="btnBack" aria-label="뒤로 가기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+    </button>
+    <span class="movie-title-bar" id="movieTitleBar"></span>
+  </div>
+
+  <!-- 비디오 -->
+  <div class="video-wrap" id="videoWrap">
+    <video id="playerVideo" playsinline preload="metadata">
+      브라우저가 동영상 재생을 지원하지 않아요.
+    </video>
+  </div>
+
+  <!-- 이어보기 배너 -->
+  <div class="resume-banner" id="resumeBanner">
+    <div class="resume-banner-title">이어서 보시겠어요?</div>
+    <div class="resume-banner-sub" id="resumeTimeText"></div>
+    <div class="resume-banner-btns">
+      <button class="btn-resume-yes" id="btnResumeYes">이어보기</button>
+      <button class="btn-resume-no" id="btnResumeNo">처음부터</button>
+    </div>
+  </div>
+
+  <!-- 다음 영화 -->
+  <div class="next-up" id="nextUp">
+    <div class="next-up-label">다음 영화</div>
+    <div class="next-up-card" id="nextUpCard" role="button" tabindex="0">
+      <div class="next-up-thumb" id="nextUpThumb">◈</div>
+      <div class="next-up-info">
+        <div class="next-up-title" id="nextUpTitle"></div>
+        <div class="next-up-meta" id="nextUpMeta"></div>
+      </div>
+      <button class="next-up-dismiss" id="btnNextUpDismiss" aria-label="닫기">×</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Plyr JS -->
+<script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js"></script>
+
+<script type="module">
+import { movies as moviesApi, API_BASE_URL } from '../scripts/api.js';
+import { requireAuth, applyLargeTextMode } from '../scripts/auth.js';
+
+// ─────────────────────────────────────────────
+// 가드
+// ─────────────────────────────────────────────
+await requireAuth();
+applyLargeTextMode();
+
+// ─────────────────────────────────────────────
+// 파라미터
+// ─────────────────────────────────────────────
+const params  = new URLSearchParams(location.search);
+const movieId = params.get('id');
+if (!movieId) { showError('영화 정보가 없어요.'); throw new Error('no id'); }
+
+// ─────────────────────────────────────────────
+// DOM refs
+// ─────────────────────────────────────────────
+const shell      = document.getElementById('playerShell');
+const loadingEl  = document.getElementById('playerLoading');
+const titleBar   = document.getElementById('movieTitleBar');
+const resumeBanner = document.getElementById('resumeBanner');
+const resumeTimeEl = document.getElementById('resumeTimeText');
+const nextUpEl   = document.getElementById('nextUp');
+const nextUpCard = document.getElementById('nextUpCard');
+const btnBack    = document.getElementById('btnBack');
+
+let player;
+let viewSaveTimer;
+let resumePosition = 0;
+let relatedMovies  = [];
+
+// ─────────────────────────────────────────────
+// 데이터 로드
+// ─────────────────────────────────────────────
+async function init() {
+  try {
+    const [detailRes, resumeRes] = await Promise.all([
+      moviesApi.detail(movieId),
+      moviesApi.resume(movieId).catch(() => null),
+    ]);
+
+    const movie = detailRes.data;
+    relatedMovies = movie.related_movies ?? [];
+    titleBar.textContent = movie.title ?? '';
+    document.title = `MemoryFlix · ${movie.title ?? ''}`;
+
+    // resume 위치 (백엔드 필드명: watched_seconds)
+    if (resumeRes?.data?.watched_seconds && resumeRes.data.watched_seconds > 5) {
+      resumePosition = resumeRes.data.watched_seconds;
+    }
+
+    // 항상 stream 엔드포인트 사용 — ?token= 쿼리 방식 (브라우저 <video> 호환)
+    // 백엔드: 공개 URL이면 RedirectResponse, 로컬 파일이면 Range 스트리밍
+    const streamUrl = `${API_BASE_URL}/movies/${movieId}/stream?token=${localStorage.getItem('access_token')}`;
+    if (!movie.video_url && !streamUrl) throw new Error('no stream url');
+
+    setupPlayer(streamUrl, movie);
+    hideLoading();
+
+  } catch (err) {
+    console.error(err);
+    showError('영상을 불러오는 중 문제가 생겼어요.');
+  }
+}
+
+// ─────────────────────────────────────────────
+// Plyr 셋업
+// ─────────────────────────────────────────────
+function setupPlayer(url, movie) {
+  const videoEl = document.getElementById('playerVideo');
+  videoEl.src   = url;
+
+  player = new Plyr(videoEl, {
+    controls: [
+      'play-large', 'play', 'rewind', 'fast-forward',
+      'progress', 'current-time', 'duration',
+      'mute', 'volume', 'captions', 'settings', 'fullscreen'
+    ],
+    settings: ['speed'],
+    speed:    { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5] },
+    keyboard: { focused: true, global: true },
+    tooltips: { controls: true, seek: true },
+    i18n: {
+      play:        '재생',
+      pause:       '일시정지',
+      mute:        '음소거',
+      unmute:      '소리 켜기',
+      fullscreen:  '전체화면',
+      exitFullscreen: '전체화면 종료',
+      settings:    '설정',
+      speed:       '재생 속도',
+      normal:      '기본',
+    },
+  });
+
+  // 이벤트
+  player.on('ready', () => {
+    if (resumePosition > 5) showResumeBanner(resumePosition);
+  });
+
+  player.on('play', () => {
+    hideTopBarIfNeeded();
+    startViewSave();
+  });
+
+  player.on('pause', () => {
+    clearInterval(viewSaveTimer);
+    saveView();
+  });
+
+  player.on('ended', () => {
+    clearInterval(viewSaveTimer);
+    saveView(true);
+    if (relatedMovies.length > 0) showNextUp(relatedMovies[0]);
+  });
+
+  // UI 표시 제어
+  document.addEventListener('mousemove', showTopBarBriefly);
+  document.addEventListener('touchstart', showTopBarBriefly);
+}
+
+// ─────────────────────────────────────────────
+// UI 표시 제어
+// ─────────────────────────────────────────────
+let uiHideTimer;
+function showTopBarBriefly() {
+  shell.classList.add('ui-shown');
+  clearTimeout(uiHideTimer);
+  uiHideTimer = setTimeout(() => {
+    if (player?.playing) shell.classList.remove('ui-shown');
+  }, 3000);
+}
+function hideTopBarIfNeeded() {
+  uiHideTimer = setTimeout(() => {
+    shell.classList.remove('ui-shown');
+  }, 3000);
+}
+
+// 초기 표시
+shell.classList.add('ui-shown');
+
+// ─────────────────────────────────────────────
+// 이어보기 배너
+// ─────────────────────────────────────────────
+function showResumeBanner(secs) {
+  const m = Math.floor(secs / 60);
+  const s = Math.floor(secs % 60).toString().padStart(2, '0');
+  resumeTimeEl.textContent = `${m}분 ${s}초부터 이어볼 수 있어요`;
+  resumeBanner.classList.add('visible');
+}
+
+document.getElementById('btnResumeYes').addEventListener('click', () => {
+  player.currentTime = resumePosition;
+  player.play();
+  resumeBanner.classList.remove('visible');
+});
+
+document.getElementById('btnResumeNo').addEventListener('click', () => {
+  player.currentTime = 0;
+  player.play();
+  resumeBanner.classList.remove('visible');
+});
+
+// ─────────────────────────────────────────────
+// 시청 기록 저장
+// ─────────────────────────────────────────────
+function startViewSave() {
+  clearInterval(viewSaveTimer);
+  viewSaveTimer = setInterval(() => saveView(), 30_000); // 30초마다
+}
+
+async function saveView(ended = false) {
+  if (!player) return;
+  const pos = Math.floor(player.currentTime);
+  try {
+    // 백엔드 ViewCreate: watched_seconds + completed
+    await moviesApi.view(movieId, { watched_seconds: pos, completed: ended });
+  } catch { /* silent */ }
+}
+
+// ─────────────────────────────────────────────
+// 다음 영화
+// ─────────────────────────────────────────────
+function showNextUp(movie) {
+  document.getElementById('nextUpTitle').textContent = movie.title ?? '';
+  document.getElementById('nextUpMeta').textContent =
+    movie.event_date ? new Date(movie.event_date).getFullYear() + '년' : '';
+
+  const thumb = document.getElementById('nextUpThumb');
+  if (movie.poster_url) {
+    thumb.innerHTML = `<img src="${movie.poster_url}" alt="${movie.title}"
+      style="width:60px;height:40px;object-fit:cover;border-radius:3px;"
+      onerror="this.parentElement.textContent='◈'">`;
+  }
+
+  nextUpEl.classList.add('visible');
+
+  nextUpCard.addEventListener('click', () => {
+    location.href = `movie-detail.html?id=${movie.id}`;
+  });
+  nextUpCard.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') location.href = `movie-detail.html?id=${movie.id}`;
+  });
+}
+
+document.getElementById('btnNextUpDismiss').addEventListener('click', (e) => {
+  e.stopPropagation();
+  nextUpEl.classList.remove('visible');
+});
+
+// ─────────────────────────────────────────────
+// 뒤로가기
+// ─────────────────────────────────────────────
+btnBack.addEventListener('click', async () => {
+  await saveView();
+  history.back();
+});
+
+document.addEventListener('keydown', async (e) => {
+  if (e.key === 'Escape') { await saveView(); history.back(); }
+});
+
+// ─────────────────────────────────────────────
+// 헬퍼
+// ─────────────────────────────────────────────
+function hideLoading() {
+  loadingEl.classList.add('hidden');
+  setTimeout(() => loadingEl.remove(), 600);
+}
+
+function showError(msg) {
+  loadingEl.classList.add('hidden');
+  document.getElementById('playerErrorMsg').innerHTML = msg + '<br>잠시 후 다시 시도해 주세요.';
+  document.getElementById('playerError').classList.add('visible');
+}
+
+// ─────────────────────────────────────────────
+// 시작
+// ─────────────────────────────────────────────
+init();
+</script>
+
+</body>
+</html>
